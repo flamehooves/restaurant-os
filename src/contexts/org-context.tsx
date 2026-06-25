@@ -1,0 +1,95 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { setupOrganization } from "@/lib/setup";
+
+interface OrgData {
+  orgId: string;
+  outletId: string;
+  staffId: string;
+  staffName: string;
+  staffEmail: string;
+  role: string;
+  userEmail: string;
+  // Branding
+  orgName: string;
+  orgLogo: string | null;
+}
+
+const OrgContext = createContext<OrgData | null>(null);
+
+export function useOrg() {
+  const ctx = useContext(OrgContext);
+  if (!ctx) throw new Error("useOrg must be used inside OrgProvider");
+  return ctx;
+}
+
+export function OrgProvider({ children }: { children: React.ReactNode }) {
+  const [org, setOrg] = useState<OrgData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const supabase = createClient();
+
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setLoading(false); return; }
+
+      let { data: staff } = await supabase
+        .from("staff")
+        .select("id, organization_id, outlet_id, name, role, email")
+        .eq("id", user.id)
+        .single();
+
+      if (!staff) {
+        await setupOrganization(user.id, user.email ?? "owner@restos.in");
+        const { data: fresh } = await supabase
+          .from("staff")
+          .select("id, organization_id, outlet_id, name, role, email")
+          .eq("id", user.id)
+          .single();
+        staff = fresh;
+      }
+
+      if (staff) {
+        // Fetch org name + logo alongside staff
+        const { data: orgRow } = await supabase
+          .from("organizations")
+          .select("name, logo_url")
+          .eq("id", staff.organization_id)
+          .single();
+
+        setOrg({
+          orgId:      staff.organization_id,
+          outletId:   staff.outlet_id,
+          staffId:    staff.id,
+          staffName:  staff.name,
+          staffEmail: staff.email ?? user.email ?? "",
+          role:       staff.role ?? "owner",
+          userEmail:  user.email ?? "",
+          orgName:    (orgRow?.name as string) ?? "My Restaurant",
+          orgLogo:    (orgRow?.logo_url as string) ?? null,
+        });
+      }
+      setLoading(false);
+    }
+
+    load();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3">
+          <div className="size-8 rounded-full border-2 border-foreground/20 border-t-foreground animate-spin" />
+          <p className="text-xs text-muted-foreground">Setting up your workspace…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!org) return null;
+
+  return <OrgContext.Provider value={org}>{children}</OrgContext.Provider>;
+}

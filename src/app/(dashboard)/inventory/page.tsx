@@ -1,0 +1,979 @@
+"use client";
+
+import { useState, useEffect, useMemo, useRef } from "react";
+import { Topbar } from "@/components/layout/topbar";
+import { useOrg } from "@/contexts/org-context";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+import {
+  Package,
+  Plus,
+  Search,
+  Pencil,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  Sparkles,
+  AlertTriangle,
+  X,
+  TrendingDown,
+  Loader2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+
+// ─── Types ─────────────────────────────────────────────────────────────────────
+
+type IngCategory =
+  | "produce"
+  | "dairy"
+  | "meat"
+  | "dry-goods"
+  | "beverages"
+  | "spices"
+  | "other";
+
+type IngUnit =
+  | "kg"
+  | "g"
+  | "litres"
+  | "ml"
+  | "pieces"
+  | "portions"
+  | "packets";
+
+interface Ingredient {
+  id: string;
+  outlet_id: string;
+  organization_id: string;
+  name: string;
+  category: IngCategory;
+  unit: IngUnit;
+  current_stock: number;
+  min_stock: number;
+  cost_per_unit: number;
+  supplier: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface RecipeIngredientRow {
+  id: string;
+  recipe_id: string;
+  ingredient_id: string;
+  quantity_per_portion: number;
+  unit: string;
+  notes: string | null;
+  ingredients: Ingredient | null;
+}
+
+interface RecipeWithIngredients {
+  id: string;
+  organization_id: string;
+  menu_item_id: string | null;
+  name: string;
+  description: string | null;
+  serving_size: string | null;
+  target_portions: number | null;
+  visibility: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  recipe_ingredients: RecipeIngredientRow[];
+  menu_items?: { name: string } | null;
+}
+
+// ─── Constants ──────────────────────────────────────────────────────────────────
+
+const CATEGORIES: { value: IngCategory; label: string; color: string }[] = [
+  { value: "produce",   label: "Produce",    color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
+  { value: "dairy",     label: "Dairy",      color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" },
+  { value: "meat",      label: "Meat",       color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" },
+  { value: "dry-goods", label: "Dry Goods",  color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
+  { value: "beverages", label: "Beverages",  color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400" },
+  { value: "spices",    label: "Spices",     color: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400" },
+  { value: "other",     label: "Other",      color: "bg-muted text-muted-foreground" },
+];
+
+const UNITS: IngUnit[] = ["kg", "g", "litres", "ml", "pieces", "portions", "packets"];
+
+const BLANK_FORM = {
+  name: "",
+  category: "produce" as IngCategory,
+  unit: "kg" as IngUnit,
+  current_stock: 0,
+  min_stock: 0,
+  cost_per_unit: 0,
+  supplier: "",
+  notes: "",
+};
+
+// ─── Helpers ────────────────────────────────────────────────────────────────────
+
+function getCategoryMeta(cat: IngCategory) {
+  return CATEGORIES.find((c) => c.value === cat) ?? CATEGORIES[CATEGORIES.length - 1];
+}
+
+function stockStatus(ing: Ingredient): "ok" | "low" | "out" {
+  if (ing.current_stock <= 0) return "out";
+  if (ing.current_stock <= ing.min_stock) return "low";
+  return "ok";
+}
+
+function calcPortions(recipe: RecipeWithIngredients): number {
+  if (!recipe.recipe_ingredients?.length) return 0;
+  const ratios = recipe.recipe_ingredients.map((ri) => {
+    const stock = ri.ingredients?.current_stock ?? 0;
+    return ri.quantity_per_portion > 0 ? stock / ri.quantity_per_portion : Infinity;
+  });
+  return Math.floor(Math.min(...ratios));
+}
+
+function limitingIngredient(recipe: RecipeWithIngredients): RecipeIngredientRow | null {
+  if (!recipe.recipe_ingredients?.length) return null;
+  let min = Infinity;
+  let limiting: RecipeIngredientRow | null = null;
+  for (const ri of recipe.recipe_ingredients) {
+    const stock = ri.ingredients?.current_stock ?? 0;
+    const ratio = ri.quantity_per_portion > 0 ? stock / ri.quantity_per_portion : Infinity;
+    if (ratio < min) {
+      min = ratio;
+      limiting = ri;
+    }
+  }
+  return limiting;
+}
+
+// ─── Stock Popover ───────────────────────────────────────────────────────────────
+
+function StockPopover({
+  ingredient,
+  onClose,
+  onSave,
+}: {
+  ingredient: Ingredient;
+  onClose: () => void;
+  onSave: (newStock: number) => void;
+}) {
+  const [delta, setDelta] = useState<string>("");
+  const [saving, setSaving] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
+
+  const newStock = ingredient.current_stock + (parseFloat(delta) || 0);
+
+  async function handleSave() {
+    const d = parseFloat(delta);
+    if (isNaN(d)) { toast.error("Enter a valid number"); return; }
+    setSaving(true);
+    onSave(Math.max(0, newStock));
+    setSaving(false);
+    onClose();
+  }
+
+  return (
+    <div
+      className="absolute z-50 left-0 top-full mt-1 w-56 bg-background border rounded-xl shadow-lg p-3 space-y-2"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium">Adjust Stock</span>
+        <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <X className="size-3" />
+        </button>
+      </div>
+      <div className="text-[11px] text-muted-foreground">
+        Current: {ingredient.current_stock} {ingredient.unit}
+      </div>
+      <Input
+        ref={inputRef}
+        type="number"
+        placeholder="+5 or -2"
+        value={delta}
+        onChange={(e) => setDelta(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") onClose(); }}
+        className="h-8 text-sm"
+      />
+      {delta !== "" && !isNaN(parseFloat(delta)) && (
+        <div className="text-[11px] text-muted-foreground">
+          New stock: <span className="font-medium text-foreground">{Math.max(0, newStock)} {ingredient.unit}</span>
+        </div>
+      )}
+      <div className="flex gap-1.5">
+        <Button size="sm" className="flex-1 h-7 text-xs" onClick={handleSave} disabled={saving}>
+          {saving ? <Loader2 className="size-3 animate-spin" /> : "Save"}
+        </Button>
+        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onClose}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Ingredient Form Panel ───────────────────────────────────────────────────────
+
+function IngredientPanel({
+  editing,
+  onClose,
+  onSave,
+}: {
+  editing: Ingredient | null;
+  onClose: () => void;
+  onSave: (form: typeof BLANK_FORM) => Promise<void>;
+}) {
+  const [form, setForm] = useState<typeof BLANK_FORM>(
+    editing
+      ? {
+          name: editing.name,
+          category: editing.category,
+          unit: editing.unit,
+          current_stock: editing.current_stock,
+          min_stock: editing.min_stock,
+          cost_per_unit: editing.cost_per_unit,
+          supplier: editing.supplier ?? "",
+          notes: editing.notes ?? "",
+        }
+      : BLANK_FORM
+  );
+  const [saving, setSaving] = useState(false);
+
+  function set<K extends keyof typeof BLANK_FORM>(key: K, val: (typeof BLANK_FORM)[K]) {
+    setForm((p) => ({ ...p, [key]: val }));
+  }
+
+  async function handleSubmit() {
+    if (!form.name.trim()) { toast.error("Name is required"); return; }
+    setSaving(true);
+    await onSave(form);
+    setSaving(false);
+  }
+
+  return (
+    <>
+      <div className="fixed inset-0 z-40 bg-black/20" onClick={onClose} />
+      <div className="fixed right-0 top-0 h-full w-80 z-50 bg-background border-l flex flex-col shadow-xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
+          <h3 className="text-sm font-semibold">{editing ? "Edit Ingredient" : "Add Ingredient"}</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {/* Name */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">Name *</Label>
+            <Input
+              value={form.name}
+              onChange={(e) => set("name", e.target.value)}
+              placeholder="e.g. Tomatoes"
+              className="h-9 text-sm"
+              autoFocus={!editing}
+            />
+          </div>
+
+          {/* Category */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">Category</Label>
+            <select
+              value={form.category}
+              onChange={(e) => set("category", e.target.value as IngCategory)}
+              className="w-full text-sm bg-muted rounded-lg px-3 py-2 border-0 outline-none focus:ring-1 focus:ring-ring"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Unit */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">Unit</Label>
+            <select
+              value={form.unit}
+              onChange={(e) => set("unit", e.target.value as IngUnit)}
+              className="w-full text-sm bg-muted rounded-lg px-3 py-2 border-0 outline-none focus:ring-1 focus:ring-ring"
+            >
+              {UNITS.map((u) => (
+                <option key={u} value={u}>{u}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Stock */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Current Stock</Label>
+              <Input
+                type="number"
+                min={0}
+                step={0.1}
+                value={form.current_stock || ""}
+                onChange={(e) => set("current_stock", parseFloat(e.target.value) || 0)}
+                className="h-9 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Min Stock</Label>
+              <Input
+                type="number"
+                min={0}
+                step={0.1}
+                value={form.min_stock || ""}
+                onChange={(e) => set("min_stock", parseFloat(e.target.value) || 0)}
+                className="h-9 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Cost */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">Cost per Unit (₹)</Label>
+            <Input
+              type="number"
+              min={0}
+              step={0.01}
+              value={form.cost_per_unit || ""}
+              onChange={(e) => set("cost_per_unit", parseFloat(e.target.value) || 0)}
+              className="h-9 text-sm"
+            />
+          </div>
+
+          {/* Supplier */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">Supplier (optional)</Label>
+            <Input
+              value={form.supplier}
+              onChange={(e) => set("supplier", e.target.value)}
+              placeholder="e.g. Fresh Farms Ltd"
+              className="h-9 text-sm"
+            />
+          </div>
+
+          {/* Notes */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">Notes (optional)</Label>
+            <textarea
+              value={form.notes}
+              onChange={(e) => set("notes", e.target.value)}
+              placeholder="Any additional notes…"
+              rows={2}
+              className="w-full text-sm bg-muted rounded-lg px-3 py-2 border-0 outline-none focus:ring-1 focus:ring-ring resize-none"
+            />
+          </div>
+        </div>
+
+        <div className="p-4 border-t shrink-0 flex gap-2">
+          <Button size="sm" className="flex-1 h-8 text-xs" onClick={handleSubmit} disabled={saving}>
+            {saving ? "Saving…" : editing ? "Save Changes" : "Add Ingredient"}
+          </Button>
+          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ─── Portions Panel ──────────────────────────────────────────────────────────────
+
+function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
+  if (recipes.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-8 text-center">
+        <div className="size-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
+          <Sparkles className="size-6 text-muted-foreground" />
+        </div>
+        <p className="text-sm font-medium mb-1">No recipes configured yet</p>
+        <p className="text-xs text-muted-foreground max-w-xs">
+          Add recipes in the Recipes page to see portion suggestions here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      {recipes.map((recipe) => {
+        const portions = calcPortions(recipe);
+        const target = recipe.target_portions ?? 0;
+        const limiting = limitingIngredient(recipe);
+        const pct = target > 0 ? Math.min(100, (portions / target) * 100) : 0;
+
+        let portionColor = "text-emerald-600";
+        let barColor = "bg-emerald-500";
+        if (portions === 0) { portionColor = "text-red-500"; barColor = "bg-red-500"; }
+        else if (target > 0 && portions < target) { portionColor = "text-amber-500"; barColor = "bg-amber-500"; }
+
+        const limitingShortfall =
+          target > 0 && limiting?.ingredients
+            ? Math.max(0, (target - portions) * limiting.quantity_per_portion)
+            : 0;
+
+        return (
+          <div key={recipe.id} className="border rounded-xl p-4 space-y-3 bg-card">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">{recipe.name}</p>
+                {recipe.menu_items?.name && recipe.menu_items.name !== recipe.name && (
+                  <p className="text-[11px] text-muted-foreground">{recipe.menu_items.name}</p>
+                )}
+              </div>
+              <div className={cn("text-xl font-bold tabular-nums", portionColor)}>
+                {portions}
+              </div>
+            </div>
+            <div className={cn("text-xs font-medium", portionColor)}>
+              {portions} portion{portions !== 1 ? "s" : ""} possible
+              {target > 0 && <span className="text-muted-foreground font-normal"> / {target} target</span>}
+            </div>
+
+            {/* Progress bar */}
+            {target > 0 && (
+              <div className="space-y-1">
+                <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    className={cn("h-full rounded-full transition-all", barColor)}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Limiting ingredient */}
+            {limiting?.ingredients && (
+              <div className="text-[11px] space-y-1">
+                <div className="flex items-center gap-1 text-muted-foreground">
+                  <TrendingDown className="size-3 shrink-0" />
+                  <span>Bottleneck: <span className="font-medium text-foreground">{limiting.ingredients.name}</span></span>
+                </div>
+                {target > 0 && limitingShortfall > 0 && (
+                  <div className="text-amber-600 dark:text-amber-400">
+                    Need {limitingShortfall.toFixed(1)} more {limiting.unit} of {limiting.ingredients.name} to reach target
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Ingredient breakdown */}
+            {recipe.recipe_ingredients.length > 0 && (
+              <div className="space-y-1 pt-1 border-t">
+                {recipe.recipe_ingredients.map((ri) => {
+                  const ing = ri.ingredients;
+                  if (!ing) return null;
+                  const possible = ri.quantity_per_portion > 0
+                    ? Math.floor(ing.current_stock / ri.quantity_per_portion)
+                    : Infinity;
+                  return (
+                    <div key={ri.id} className="flex items-center justify-between text-[11px]">
+                      <span className="text-muted-foreground">
+                        {ri.quantity_per_portion}{ri.unit} {ing.name}
+                      </span>
+                      <span className="tabular-nums text-muted-foreground">
+                        stock: {ing.current_stock}{ing.unit} → <span className="text-foreground font-medium">{isFinite(possible) ? possible : "∞"} portions</span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Main Page ───────────────────────────────────────────────────────────────────
+
+export default function InventoryPage() {
+  const { orgId, outletId } = useOrg();
+  const sb = createClient();
+
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [recipes, setRecipes] = useState<RecipeWithIngredients[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<IngCategory | "all">("all");
+  const [showPanel, setShowPanel] = useState(false);
+  const [editingIng, setEditingIng] = useState<Ingredient | null>(null);
+  const [stockPopover, setStockPopover] = useState<string | null>(null); // ingredient id
+  const [selectedIng, setSelectedIng] = useState<string | null>(null); // for row detail
+  const [sortField, setSortField] = useState<"name" | "stock" | "cost">("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  // ── Data loading ─────────────────────────────────────────────────────────────
+
+  async function loadData() {
+    setLoading(true);
+    const [ingsResult, recipesResult] = await Promise.all([
+      sb.from("ingredients").select("*").eq("outlet_id", outletId).order("name"),
+      sb
+        .from("recipes")
+        .select(`*, recipe_ingredients(*, ingredients(*)), menu_items(name)`)
+        .eq("organization_id", orgId)
+        .eq("is_active", true),
+    ]);
+
+    if (ingsResult.error) toast.error("Failed to load ingredients");
+    else setIngredients((ingsResult.data as Ingredient[]) ?? []);
+
+    if (!recipesResult.error) {
+      setRecipes((recipesResult.data as RecipeWithIngredients[]) ?? []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgId, outletId]);
+
+  // ── Stats ─────────────────────────────────────────────────────────────────────
+
+  const stats = useMemo(() => {
+    const lowStockCount = ingredients.filter(
+      (i) => i.current_stock <= i.min_stock
+    ).length;
+    const totalValue = ingredients.reduce(
+      (acc, i) => acc + i.current_stock * i.cost_per_unit,
+      0
+    );
+    const categoryCount = new Set(ingredients.map((i) => i.category)).size;
+    return { total: ingredients.length, lowStockCount, totalValue, categoryCount };
+  }, [ingredients]);
+
+  // ── Filtered + sorted list ────────────────────────────────────────────────────
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return ingredients
+      .filter((i) => {
+        const matchSearch =
+          i.name.toLowerCase().includes(q) ||
+          (i.supplier ?? "").toLowerCase().includes(q);
+        const matchCat =
+          activeCategory === "all" || i.category === activeCategory;
+        return matchSearch && matchCat;
+      })
+      .sort((a, b) => {
+        let val = 0;
+        if (sortField === "name") val = a.name.localeCompare(b.name);
+        else if (sortField === "stock") val = a.current_stock - b.current_stock;
+        else if (sortField === "cost") val = a.cost_per_unit - b.cost_per_unit;
+        return sortDir === "asc" ? val : -val;
+      });
+  }, [ingredients, search, activeCategory, sortField, sortDir]);
+
+  // ── Recipe usage for selected ingredient ─────────────────────────────────────
+
+  const selectedIngRecipes = useMemo(() => {
+    if (!selectedIng) return [];
+    return recipes.filter((r) =>
+      r.recipe_ingredients.some((ri) => ri.ingredient_id === selectedIng)
+    );
+  }, [selectedIng, recipes]);
+
+  // ── CRUD ──────────────────────────────────────────────────────────────────────
+
+  async function saveIngredient(form: typeof BLANK_FORM) {
+    if (editingIng) {
+      const { error } = await sb
+        .from("ingredients")
+        .update({
+          name: form.name,
+          category: form.category,
+          unit: form.unit,
+          current_stock: form.current_stock,
+          min_stock: form.min_stock,
+          cost_per_unit: form.cost_per_unit,
+          supplier: form.supplier || null,
+          notes: form.notes || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", editingIng.id);
+      if (error) { toast.error("Update failed: " + error.message); return; }
+      toast.success("Ingredient updated");
+    } else {
+      const { error } = await sb.from("ingredients").insert({
+        outlet_id: outletId,
+        organization_id: orgId,
+        name: form.name,
+        category: form.category,
+        unit: form.unit,
+        current_stock: form.current_stock,
+        min_stock: form.min_stock,
+        cost_per_unit: form.cost_per_unit,
+        supplier: form.supplier || null,
+        notes: form.notes || null,
+      });
+      if (error) { toast.error("Failed to add: " + error.message); return; }
+      toast.success(`${form.name} added`);
+    }
+    setShowPanel(false);
+    setEditingIng(null);
+    await loadData();
+  }
+
+  async function deleteIngredient(ing: Ingredient) {
+    if (!confirm(`Delete "${ing.name}"? This cannot be undone.`)) return;
+    const { error } = await sb.from("ingredients").delete().eq("id", ing.id);
+    if (error) toast.error("Delete failed");
+    else { toast.success("Ingredient deleted"); await loadData(); }
+  }
+
+  async function updateStock(id: string, newStock: number) {
+    const { error } = await sb
+      .from("ingredients")
+      .update({ current_stock: newStock, updated_at: new Date().toISOString() })
+      .eq("id", id);
+    if (error) toast.error("Stock update failed");
+    else {
+      toast.success("Stock updated");
+      setIngredients((prev) =>
+        prev.map((i) => (i.id === id ? { ...i, current_stock: newStock } : i))
+      );
+    }
+  }
+
+  function toggleSort(field: "name" | "stock" | "cost") {
+    if (sortField === field) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortField(field); setSortDir("asc"); }
+  }
+
+  function SortIcon({ field }: { field: "name" | "stock" | "cost" }) {
+    if (sortField !== field) return null;
+    return sortDir === "asc" ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />;
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────────
+
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
+      <Topbar
+        title="Inventory"
+        subtitle={
+          loading
+            ? "Loading…"
+            : `${stats.total} ingredients · ${stats.lowStockCount} low stock`
+        }
+      >
+        <Button
+          size="sm"
+          className="h-8 gap-1.5 text-xs"
+          onClick={() => { setEditingIng(null); setShowPanel(true); }}
+        >
+          <Plus className="size-3" /> Add Ingredient
+        </Button>
+      </Topbar>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* ── Left panel (40%) ─────────────────────────────────────────────────── */}
+        <div className="w-[40%] min-w-0 flex flex-col border-r overflow-hidden">
+          {/* Stats row */}
+          <div className="grid grid-cols-4 divide-x border-b shrink-0">
+            {[
+              { label: "Total", value: stats.total, icon: Package, color: "" },
+              {
+                label: "Low Stock",
+                value: stats.lowStockCount,
+                icon: AlertTriangle,
+                color: stats.lowStockCount > 0 ? "text-amber-500" : "text-muted-foreground",
+              },
+              {
+                label: "Value",
+                value: `₹${stats.totalValue.toFixed(0)}`,
+                icon: null,
+                color: "",
+              },
+              { label: "Categories", value: stats.categoryCount, icon: null, color: "" },
+            ].map((s) => (
+              <div key={s.label} className="p-3 text-center">
+                <div className={cn("text-base font-bold tabular-nums", s.color)}>
+                  {s.value}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-0.5">{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Category filter tabs */}
+          <div className="flex items-center gap-1 px-3 py-2 border-b overflow-x-auto shrink-0 scrollbar-none">
+            <button
+              onClick={() => setActiveCategory("all")}
+              className={cn(
+                "shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors",
+                activeCategory === "all"
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:bg-muted"
+              )}
+            >
+              All
+            </button>
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.value}
+                onClick={() => setActiveCategory(cat.value)}
+                className={cn(
+                  "shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors",
+                  activeCategory === cat.value
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:bg-muted"
+                )}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Search */}
+          <div className="px-3 py-2 border-b shrink-0">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search ingredients…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-8 h-8 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Table */}
+          <div className="flex-1 overflow-y-auto">
+            {loading ? (
+              <div className="flex items-center justify-center py-20 text-xs text-muted-foreground">
+                <Loader2 className="size-4 animate-spin mr-2" /> Loading…
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center px-6">
+                <Package className="size-8 text-muted-foreground mb-3" />
+                <p className="text-sm font-medium mb-1">
+                  {ingredients.length === 0 ? "No ingredients yet" : "No results found"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {ingredients.length === 0
+                    ? "Click \"Add Ingredient\" to get started"
+                    : "Try a different search or category"}
+                </p>
+              </div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-background z-10">
+                  <tr className="border-b">
+                    <th
+                      className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground cursor-pointer hover:text-foreground"
+                      onClick={() => toggleSort("name")}
+                    >
+                      <span className="inline-flex items-center gap-0.5">
+                        Name <SortIcon field="name" />
+                      </span>
+                    </th>
+                    <th className="text-left px-2 py-2 text-[11px] font-medium text-muted-foreground">
+                      Cat.
+                    </th>
+                    <th
+                      className="text-right px-2 py-2 text-[11px] font-medium text-muted-foreground cursor-pointer hover:text-foreground"
+                      onClick={() => toggleSort("stock")}
+                    >
+                      <span className="inline-flex items-center gap-0.5 justify-end">
+                        Stock <SortIcon field="stock" />
+                      </span>
+                    </th>
+                    <th
+                      className="text-right px-2 py-2 text-[11px] font-medium text-muted-foreground cursor-pointer hover:text-foreground hidden lg:table-cell"
+                      onClick={() => toggleSort("cost")}
+                    >
+                      <span className="inline-flex items-center gap-0.5 justify-end">
+                        Cost <SortIcon field="cost" />
+                      </span>
+                    </th>
+                    <th className="w-16 px-2 py-2" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {filtered.map((ing) => {
+                    const status = stockStatus(ing);
+                    const catMeta = getCategoryMeta(ing.category);
+                    const isSelected = selectedIng === ing.id;
+                    return (
+                      <tr
+                        key={ing.id}
+                        onClick={() => setSelectedIng(isSelected ? null : ing.id)}
+                        className={cn(
+                          "hover:bg-muted/30 transition-colors cursor-pointer",
+                          isSelected && "bg-muted/40"
+                        )}
+                      >
+                        {/* Name */}
+                        <td className="px-3 py-2.5">
+                          <div className="text-xs font-medium leading-tight">{ing.name}</div>
+                          {ing.supplier && (
+                            <div className="text-[10px] text-muted-foreground">{ing.supplier}</div>
+                          )}
+                        </td>
+
+                        {/* Category badge */}
+                        <td className="px-2 py-2.5">
+                          <span
+                            className={cn(
+                              "inline-block px-1.5 py-0.5 rounded-md text-[9px] font-semibold whitespace-nowrap",
+                              catMeta.color
+                            )}
+                          >
+                            {catMeta.label}
+                          </span>
+                        </td>
+
+                        {/* Stock */}
+                        <td className="px-2 py-2.5 text-right">
+                          <div className="relative inline-block">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setStockPopover(stockPopover === ing.id ? null : ing.id);
+                              }}
+                              className={cn(
+                                "text-xs font-semibold tabular-nums px-1.5 py-0.5 rounded hover:bg-muted transition-colors",
+                                status === "ok" && "text-emerald-600",
+                                status === "low" && "text-amber-500",
+                                status === "out" && "text-red-500"
+                              )}
+                            >
+                              {ing.current_stock}
+                              <span className="text-[9px] font-normal text-muted-foreground ml-0.5">
+                                /{ing.min_stock}{ing.unit}
+                              </span>
+                            </button>
+                            {stockPopover === ing.id && (
+                              <StockPopover
+                                ingredient={ing}
+                                onClose={() => setStockPopover(null)}
+                                onSave={(newStock) => updateStock(ing.id, newStock)}
+                              />
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Cost */}
+                        <td className="px-2 py-2.5 text-right text-[11px] tabular-nums text-muted-foreground hidden lg:table-cell">
+                          ₹{ing.cost_per_unit.toFixed(2)}
+                        </td>
+
+                        {/* Actions */}
+                        <td className="px-2 py-2.5">
+                          <div className="flex items-center gap-0.5 justify-end">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingIng(ing);
+                                setShowPanel(true);
+                              }}
+                              className="p-1 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                            >
+                              <Pencil className="size-3" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteIngredient(ing);
+                              }}
+                              className="p-1 rounded hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive"
+                            >
+                              <Trash2 className="size-3" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          {/* Selected ingredient recipe usage */}
+          {selectedIng && (
+            <div className="border-t shrink-0 max-h-36 overflow-y-auto bg-muted/20 p-3">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-[11px] font-semibold">
+                  Used in {selectedIngRecipes.length} recipe{selectedIngRecipes.length !== 1 ? "s" : ""}
+                </p>
+                <button
+                  onClick={() => setSelectedIng(null)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+              {selectedIngRecipes.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground">Not used in any active recipe.</p>
+              ) : (
+                <div className="space-y-1">
+                  {selectedIngRecipes.map((r) => {
+                    const ri = r.recipe_ingredients.find(
+                      (x) => x.ingredient_id === selectedIng
+                    );
+                    return (
+                      <div key={r.id} className="flex items-center justify-between text-[11px]">
+                        <span className="font-medium">{r.name}</span>
+                        {ri && (
+                          <span className="text-muted-foreground">
+                            {ri.quantity_per_portion}{ri.unit} / portion
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* ── Right panel (60%) ─────────────────────────────────────────────────── */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Panel header */}
+          <div className="flex items-center gap-2 px-5 py-3 border-b shrink-0">
+            <Sparkles className="size-4 text-violet-500" />
+            <div>
+              <h2 className="text-sm font-semibold">Portions Possible from Current Stock</h2>
+              <p className="text-[11px] text-muted-foreground">
+                {loading
+                  ? "Loading recipes…"
+                  : `${recipes.length} active recipe${recipes.length !== 1 ? "s" : ""}`}
+              </p>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="flex items-center justify-center flex-1 text-xs text-muted-foreground">
+              <Loader2 className="size-4 animate-spin mr-2" /> Loading…
+            </div>
+          ) : (
+            <PortionsPanel recipes={recipes} />
+          )}
+        </div>
+      </div>
+
+      {/* ── Add / Edit panel ───────────────────────────────────────────────────── */}
+      {showPanel && (
+        <IngredientPanel
+          editing={editingIng}
+          onClose={() => { setShowPanel(false); setEditingIng(null); }}
+          onSave={saveIngredient}
+        />
+      )}
+    </div>
+  );
+}

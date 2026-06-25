@@ -1,0 +1,439 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { Topbar } from "@/components/layout/topbar";
+import { useOrg } from "@/contexts/org-context";
+import { getRestaurantTables, createRestaurantTable, updateRestaurantTable, deleteRestaurantTable, markTableFree } from "@/lib/crud";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+import { Printer, Download, Plus, X, Pencil, Check, Store, LayoutGrid, QrCode, Clock, UserX } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+
+interface TableEntry {
+  id: string;
+  label: string;
+  section: string;
+  capacity: number;
+  status: string;
+  occupied_since?: string | null;
+}
+
+// ─── QR Codes view ───────────────────────────────────────────────────────────
+
+function downloadSVG(id: string, label: string) {
+  const container = document.getElementById(`qr-svg-${id}`);
+  const svg = container?.querySelector("svg");
+  if (!svg) return;
+  const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `table-${label}-qr.svg`;
+  a.click();
+}
+
+function QRCard({
+  entry, baseUrl, onDelete, onRename,
+}: {
+  entry: TableEntry; baseUrl: string;
+  onDelete: (id: string) => void;
+  onRename: (id: string, label: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft]     = useState(entry.label);
+  const url = `${baseUrl}/order/${encodeURIComponent(entry.label)}`;
+
+  function commitRename() {
+    const trimmed = draft.trim();
+    if (trimmed) onRename(entry.id, trimmed);
+    setEditing(false);
+  }
+
+  return (
+    <div className="group relative border rounded-2xl bg-card p-5 flex flex-col items-center gap-3 print:break-inside-avoid print:border print:shadow-none print:p-4">
+      <button
+        onClick={() => onDelete(entry.id)}
+        className="print:hidden absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+      >
+        <X className="size-3.5" />
+      </button>
+
+      <div id={`qr-svg-${entry.id}`} className="p-3 bg-white rounded-xl border">
+        <QRCodeSVG value={url} size={130} level="M" includeMargin={false} />
+      </div>
+
+      <div className="text-center w-full">
+        {editing ? (
+          <div className="flex items-center gap-1 justify-center">
+            <input
+              autoFocus value={draft}
+              onChange={e => setDraft(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setEditing(false); }}
+              className="text-lg font-bold text-center w-24 border-b-2 border-foreground bg-transparent outline-none"
+            />
+            <button onClick={commitRename} className="p-0.5 text-emerald-600"><Check className="size-3.5" /></button>
+          </div>
+        ) : (
+          <button
+            onClick={() => { setEditing(true); setDraft(entry.label); }}
+            className="print:hidden group/label flex items-center gap-1 mx-auto"
+          >
+            <span className="text-xl font-bold tracking-tight">Table {entry.label}</span>
+            <Pencil className="size-3 text-muted-foreground opacity-0 group-hover/label:opacity-100 transition-opacity" />
+          </button>
+        )}
+        <p className="hidden print:block text-xl font-bold">Table {entry.label}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{entry.section} · {entry.capacity} seats</p>
+      </div>
+
+      <p className="text-[11px] text-muted-foreground text-center leading-tight max-w-[140px]">
+        Scan to view menu &amp; place your order
+      </p>
+
+      <button
+        onClick={() => downloadSVG(entry.id, entry.label)}
+        className="print:hidden flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <Download className="size-3" /> Download SVG
+      </button>
+    </div>
+  );
+}
+
+function AddCard({ onAdd }: { onAdd: (label: string, section: string, capacity: number) => void }) {
+  const [open, setOpen]         = useState(false);
+  const [label, setLabel]       = useState("");
+  const [section, setSection]   = useState("Main");
+  const [capacity, setCapacity] = useState("4");
+
+  function submit() {
+    const trimmed = label.trim();
+    if (!trimmed) return;
+    onAdd(trimmed, section.trim() || "Main", parseInt(capacity) || 4);
+    setLabel(""); setSection("Main"); setCapacity("4"); setOpen(false);
+  }
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="border-2 border-dashed rounded-2xl bg-card/50 p-5 flex flex-col items-center justify-center gap-2 min-h-[300px] text-muted-foreground hover:text-foreground hover:border-foreground/30 hover:bg-muted/20 transition-all print:hidden"
+      >
+        <div className="size-10 rounded-full border-2 border-dashed flex items-center justify-center">
+          <Plus className="size-5" />
+        </div>
+        <span className="text-sm font-medium">Add table QR</span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="border-2 border-dashed rounded-2xl bg-card p-5 flex flex-col gap-4 print:hidden">
+      <p className="text-sm font-semibold">New table QR</p>
+      <div className="space-y-3">
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Table name / number *</label>
+          <input
+            autoFocus value={label}
+            onChange={e => setLabel(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && submit()}
+            placeholder="e.g. T11, VIP 1, Rooftop 3"
+            className="w-full text-sm bg-muted rounded-lg px-3 py-2 border-0 outline-none focus:ring-1 focus:ring-ring"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Section</label>
+            <input value={section} onChange={e => setSection(e.target.value)} placeholder="Main"
+              className="w-full text-sm bg-muted rounded-lg px-3 py-2 border-0 outline-none focus:ring-1 focus:ring-ring" />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Capacity</label>
+            <input type="number" min={1} value={capacity} onChange={e => setCapacity(e.target.value)}
+              className="w-full text-sm bg-muted rounded-lg px-3 py-2 border-0 outline-none focus:ring-1 focus:ring-ring" />
+          </div>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Button size="sm" className="flex-1 h-8 text-xs" onClick={submit}>
+          <Plus className="size-3 mr-1" /> Create QR
+        </Button>
+        <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setOpen(false)}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Floor Status view ───────────────────────────────────────────────────────
+
+function FloorCard({ entry, onMarkFree }: { entry: TableEntry; onMarkFree: (id: string) => void }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (entry.status !== "occupied") return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [entry.status]);
+
+  const isOccupied = entry.status === "occupied";
+  const elapsedMs = isOccupied && entry.occupied_since
+    ? now - new Date(entry.occupied_since).getTime()
+    : 0;
+
+  function formatElapsed(ms: number) {
+    const s = Math.floor(ms / 1000);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${String(sec).padStart(2, "0")}s`;
+    return `${sec}s`;
+  }
+
+  return (
+    <div className={cn(
+      "border-2 rounded-2xl p-5 flex flex-col gap-3 transition-colors",
+      isOccupied
+        ? "border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/10"
+        : "border-emerald-200 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/10"
+    )}>
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-xl font-bold">Table {entry.label}</p>
+          <p className="text-xs text-muted-foreground">{entry.section} · {entry.capacity} seats</p>
+        </div>
+        <span className={cn(
+          "text-[10px] font-semibold px-2 py-0.5 rounded-full",
+          isOccupied
+            ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
+            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400"
+        )}>
+          {isOccupied ? "Occupied" : "Available"}
+        </span>
+      </div>
+
+      {isOccupied && (
+        <div className="flex items-center gap-1.5 text-sm font-mono font-semibold text-amber-700 dark:text-amber-400">
+          <Clock className="size-3.5" />
+          {formatElapsed(elapsedMs)}
+        </div>
+      )}
+
+      {isOccupied && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 text-xs border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/20"
+          onClick={() => onMarkFree(entry.id)}
+        >
+          <UserX className="size-3 mr-1.5" /> Mark Free
+        </Button>
+      )}
+    </div>
+  );
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
+
+export default function TablesPage() {
+  const { outletId } = useOrg();
+  const [tables, setTables]   = useState<TableEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [view, setView]       = useState<"qr" | "floor">("qr");
+  const [baseUrl, setBaseUrl] = useState(() =>
+    typeof window !== "undefined" ? window.location.origin : "https://yourapp.com"
+  );
+
+  async function load() {
+    const data = await getRestaurantTables(outletId);
+    setTables(data.map(t => ({
+      id:             t.id,
+      label:          t.number,
+      section:        t.section ?? "Main",
+      capacity:       t.capacity ?? 4,
+      status:         (t as Record<string, unknown>).status as string ?? "available",
+      occupied_since: (t as Record<string, unknown>).occupied_since as string | null,
+    })));
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load();
+
+    // Realtime: update floor status live
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`tables-floor-${outletId}`)
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "restaurant_tables",
+        filter: `outlet_id=eq.${outletId}`,
+      }, (payload) => {
+        const u = payload.new as Record<string, unknown>;
+        setTables(prev => prev.map(t =>
+          t.id === u.id
+            ? { ...t, status: u.status as string, occupied_since: u.occupied_since as string | null }
+            : t
+        ));
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [outletId]);
+
+  async function addTable(label: string, section: string, capacity: number) {
+    const { data, error } = await createRestaurantTable(outletId, { number: label, section, capacity });
+    if (error) { toast.error("Failed to add table: " + error.message); return; }
+    await load();
+    toast.success(`Table ${label} added`);
+  }
+
+  async function deleteTable(id: string) {
+    const err = await deleteRestaurantTable(id);
+    if (err) { toast.error("Delete failed"); return; }
+    setTables(prev => prev.filter(t => t.id !== id));
+  }
+
+  async function renameTable(id: string, label: string) {
+    const err = await updateRestaurantTable(id, { number: label });
+    if (err) { toast.error("Rename failed"); return; }
+    setTables(prev => prev.map(t => t.id === id ? { ...t, label } : t));
+  }
+
+  async function handleMarkFree(id: string) {
+    await markTableFree(id);
+    setTables(prev => prev.map(t => t.id === id ? { ...t, status: "available", occupied_since: null } : t));
+    toast.success("Table marked as free");
+  }
+
+  const occupiedCount  = tables.filter(t => t.status === "occupied").length;
+  const availableCount = tables.filter(t => t.status === "available").length;
+
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
+      <Topbar
+        title="Tables"
+        subtitle={loading ? "Loading…" : `${tables.length} tables · ${occupiedCount} occupied · ${availableCount} available`}
+      >
+        <div className="flex items-center gap-1 border rounded-lg p-0.5">
+          <button
+            onClick={() => setView("qr")}
+            className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+              view === "qr" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+          >
+            <QrCode className="size-3" /> QR Codes
+          </button>
+          <button
+            onClick={() => setView("floor")}
+            className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+              view === "floor" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+          >
+            <LayoutGrid className="size-3" /> Floor Status
+            {occupiedCount > 0 && (
+              <span className="size-4 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
+                {occupiedCount}
+              </span>
+            )}
+          </button>
+        </div>
+        {view === "qr" && (
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs print:hidden" onClick={() => window.print()}>
+            <Printer className="size-3" /> Print All
+          </Button>
+        )}
+      </Topbar>
+
+      <div className="flex-1 overflow-y-auto p-6 space-y-6 print:p-4">
+        {view === "qr" && (
+          <>
+            {/* Base URL config */}
+            <div className="print:hidden border rounded-xl bg-card p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="flex-1 min-w-0 w-full">
+                <p className="text-xs font-medium mb-1">Your app / website URL</p>
+                <input
+                  value={baseUrl}
+                  onChange={e => setBaseUrl(e.target.value)}
+                  className="w-full text-xs bg-muted rounded-md px-3 py-1.5 font-mono border-0 outline-none focus:ring-1 focus:ring-ring"
+                  placeholder="https://yourapp.com"
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground shrink-0">
+                Encodes as: <span className="font-mono">{baseUrl}/order/T1</span>
+              </p>
+            </div>
+
+            {loading ? (
+              <div className="flex items-center justify-center py-20 text-xs text-muted-foreground">Loading tables…</div>
+            ) : tables.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-24 text-center">
+                <div className="size-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
+                  <Store className="size-6 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-medium mb-1">No tables yet</p>
+                <p className="text-xs text-muted-foreground mb-4">Add your first table to generate a QR code for it.</p>
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 print:grid-cols-4 print:gap-6">
+              {tables.map(entry => (
+                <QRCard
+                  key={entry.id}
+                  entry={entry}
+                  baseUrl={baseUrl}
+                  onDelete={deleteTable}
+                  onRename={renameTable}
+                />
+              ))}
+              <AddCard onAdd={addTable} />
+            </div>
+          </>
+        )}
+
+        {view === "floor" && (
+          <>
+            {loading ? (
+              <div className="flex items-center justify-center py-20 text-xs text-muted-foreground">Loading tables…</div>
+            ) : tables.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-24 text-center">
+                <div className="size-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
+                  <LayoutGrid className="size-6 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-medium mb-1">No tables yet</p>
+                <p className="text-xs text-muted-foreground mb-4">Add tables in the QR Codes tab first.</p>
+              </div>
+            ) : (
+              <>
+                {/* Floor summary */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {[
+                    { label: "Occupied", value: occupiedCount, color: "text-amber-600 dark:text-amber-400" },
+                    { label: "Available", value: availableCount, color: "text-emerald-600 dark:text-emerald-400" },
+                    { label: "Total Tables", value: tables.length, color: "text-foreground" },
+                  ].map(s => (
+                    <div key={s.label} className="border rounded-xl p-4 bg-card text-center">
+                      <div className={cn("text-2xl font-bold", s.color)}>{s.value}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                  {tables.map(entry => (
+                    <FloorCard key={entry.id} entry={entry} onMarkFree={handleMarkFree} />
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      <style jsx global>{`
+        @media print {
+          aside, header, [data-topbar], .print\\:hidden { display: none !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
