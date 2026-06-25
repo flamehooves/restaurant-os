@@ -35,7 +35,7 @@ function OrderCard({
 }: {
   order: KO;
   advancing: boolean;
-  onAdvance: (id: string) => void;
+  onAdvance: (order: KO) => void;
 }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -106,7 +106,7 @@ function OrderCard({
             order.status === "preparing" && "bg-amber-500 hover:bg-amber-600 text-white",
             order.status === "ready" && "bg-emerald-600 hover:bg-emerald-700 text-white",
           )}
-          onClick={() => onAdvance(order.id)}
+          onClick={() => onAdvance(order)}
         >
           {advancing
             ? <Loader2 className="size-3 animate-spin" />
@@ -218,23 +218,15 @@ export default function KitchenPage() {
     return () => { supabase.removeChannel(channel); };
   }, [outletId]);
 
-  const advanceOrder = useCallback(async (id: string) => {
-    // Prevent double-click / double-submit
+  const advanceOrder = useCallback(async (order: KO) => {
+    const id = order.id;
+
+    // Prevent double-click
     setAdvancing(prev => {
-      if (prev.has(id)) return prev; // already in-flight
-      const next = new Set(prev); next.add(id); return next;
+      if (prev.has(id)) return prev;
+      const s = new Set(prev); s.add(id); return s;
     });
 
-    // We need the current order synchronously — read directly from state via functional form
-    let snapshotOrder: KO | undefined;
-    setOrders(prev => { snapshotOrder = prev.find(o => o.id === id); return prev; });
-
-    if (!snapshotOrder) {
-      setAdvancing(prev => { const s = new Set(prev); s.delete(id); return s; });
-      return;
-    }
-
-    const order = snapshotOrder;
     const now = new Date().toISOString();
     const next =
       order.status === "new" ? "preparing" :
@@ -269,21 +261,18 @@ export default function KitchenPage() {
       const { error } = await supabase.from("kitchen_orders").update(update).eq("id", id);
 
       if (error) {
-        // ── Rollback optimistic update ────────────────────────────────
-        toast.error("Failed to update order — please try again");
+        toast.error("Failed to update order — " + error.message);
+        // Rollback
         if (next === "served") {
           optimisticallyServed.current.delete(id);
           setServedToday(n => Math.max(0, n - 1));
-          // Re-fetch this single order and put it back
-          const supabase2 = createClient();
-          const { data } = await supabase2
+          const { data } = await supabase
             .from("kitchen_orders")
             .select("*, kitchen_order_items(*)")
             .eq("id", id)
             .single();
           if (data) setOrders(prev => [...prev, data as KO]);
         } else {
-          // Revert status to original
           setOrders(prev => prev.map(o =>
             o.id === id ? { ...o, status: order.status, accepted_at: order.accepted_at, ready_at: order.ready_at } : o
           ));
@@ -291,9 +280,8 @@ export default function KitchenPage() {
         return;
       }
 
-      // Analytics: record first_served_at on the table session
       if (next === "served" && order.order_id) {
-        markSessionServed(order.order_id).catch(() => {/* non-critical */});
+        markSessionServed(order.order_id).catch(() => {});
       }
 
       if (next === "preparing") toast.success(`${order.table_name} — cooking started`);
@@ -358,7 +346,7 @@ export default function KitchenPage() {
                         key={order.id}
                         order={order}
                         advancing={advancing.has(order.id)}
-                        onAdvance={advanceOrder}
+                        onAdvance={(o: KO) => advanceOrder(o)}
                       />
                     ))
                   )}
