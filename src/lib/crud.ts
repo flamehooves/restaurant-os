@@ -985,3 +985,81 @@ export async function getIngredients(outletId: string) {
     .order("name");
   return data ?? [];
 }
+
+// ─────────────────────────────────────────────
+// Suppliers
+// ─────────────────────────────────────────────
+
+export interface Supplier {
+  id: string;
+  organization_id: string;
+  name: string;
+  contact_person: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  payment_terms: string;
+  category: string;
+  notes: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupplierPayload {
+  name: string;
+  contact_person?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  payment_terms: string;
+  category: string;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
+export async function getSuppliers(orgId: string) {
+  const sb = createClient();
+  const { data } = await sb
+    .from("suppliers")
+    .select("*")
+    .eq("organization_id", orgId)
+    .order("name");
+  return (data ?? []) as Supplier[];
+}
+
+export async function createSupplier(orgId: string, payload: SupplierPayload) {
+  const sb = createClient();
+  const { data, error } = await sb
+    .from("suppliers")
+    .insert({ organization_id: orgId, ...payload })
+    .select()
+    .single();
+  return { data: data as Supplier | null, error };
+}
+
+export async function updateSupplier(id: string, payload: Partial<SupplierPayload>) {
+  const sb = createClient();
+  const { error } = await sb
+    .from("suppliers")
+    .update({ ...payload, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  return error;
+}
+
+export async function deleteSupplier(id: string) {
+  const sb = createClient();
+  const { error } = await sb.from("suppliers").delete().eq("id", id);
+  return error;
+}
+
+export async function getIngredientsBySupplier(orgId: string, supplierName: string) {
+  const sb = createClient();
+  const { data } = await sb
+    .from("ingredients")
+    .select("id, name, category, unit, current_stock, min_stock, cost_per_unit, outlet_id")
+    .eq("organization_id", orgId)
+    .eq("supplier", supplierName)
+    .order("name");
+  return data ?? [];
+}
