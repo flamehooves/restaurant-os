@@ -83,11 +83,21 @@ interface IngredientRow {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+// Convert a stock quantity to its base unit (kg→g, litres→ml, rest unchanged)
+function toBaseUnit(amount: number, unit: string): number {
+  if (unit === "kg") return amount * 1000;
+  if (unit === "litres") return amount * 1000;
+  return amount;
+}
+
+// How many portions can this recipe make given current ingredient stock?
 function calcPortions(recipe: Recipe): number {
   if (!recipe.recipe_ingredients?.length) return 0;
   const vals = recipe.recipe_ingredients.map((ri) => {
-    const stock = ri.ingredients?.current_stock ?? 0;
-    const qty = Number(ri.quantity_per_portion);
+    const rawStock = ri.ingredients?.current_stock ?? 0;
+    const stockUnit = ri.ingredients?.unit ?? ri.unit;
+    const stock = toBaseUnit(rawStock, stockUnit);
+    const qty = toBaseUnit(Number(ri.quantity_per_portion), ri.unit);
     return qty > 0 ? stock / qty : Infinity;
   });
   const min = Math.min(...vals);
@@ -111,8 +121,10 @@ function limitingIngredient(recipe: Recipe): string | null {
   let minPortions = Infinity;
   let limiter: string | null = null;
   for (const ri of recipe.recipe_ingredients) {
-    const stock = ri.ingredients?.current_stock ?? 0;
-    const qty = Number(ri.quantity_per_portion);
+    const rawStock = ri.ingredients?.current_stock ?? 0;
+    const stockUnit = ri.ingredients?.unit ?? ri.unit;
+    const stock = toBaseUnit(rawStock, stockUnit);
+    const qty = toBaseUnit(Number(ri.quantity_per_portion), ri.unit);
     if (qty <= 0) continue;
     const p = stock / qty;
     if (p < minPortions) {
@@ -826,10 +838,11 @@ function RecipeDetail({
               </thead>
               <tbody>
                 {recipe.recipe_ingredients.map((ri) => {
-                  const stock = ri.ingredients?.current_stock ?? 0;
-                  const qty = Number(ri.quantity_per_portion);
-                  const riPortions =
-                    qty > 0 ? Math.floor(stock / qty) : 0;
+                  const rawStock = ri.ingredients?.current_stock ?? 0;
+                  const stockUnit = ri.ingredients?.unit ?? ri.unit;
+                  const stock = toBaseUnit(rawStock, stockUnit);
+                  const qty = toBaseUnit(Number(ri.quantity_per_portion), ri.unit);
+                  const riPortions = qty > 0 ? Math.floor(stock / qty) : 0;
                   const isLimiter = ri.ingredients?.name === limiter;
                   return (
                     <tr
