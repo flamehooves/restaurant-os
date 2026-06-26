@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import {
   ShoppingCart, Clock, ArrowRight, Users, BookOpen,
-  ChefHat, Store, TrendingUp,
+  ChefHat, Store, TrendingUp, AlertTriangle,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,12 @@ interface Stats {
   todayOrders: number;
   totalCustomers: number;
   menuItems: number;
+}
+
+interface ExpiryAlerts {
+  expired: number;
+  in3Days: number;
+  in5Days: number;
 }
 
 function StatCard({ label, value, sub, color, icon: Icon, href }: {
@@ -53,6 +59,7 @@ export default function DashboardPage() {
   const [stats, setStats]           = useState<Stats>({ todayRevenue: 0, todayOrders: 0, totalCustomers: 0, menuItems: 0 });
   const [kitchen, setKitchen]       = useState<KitchenStat>({ new: 0, preparing: 0, ready: 0 });
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
+  const [expiry, setExpiry]         = useState<ExpiryAlerts>({ expired: 0, in3Days: 0, in5Days: 0 });
   const [loading, setLoading]       = useState(true);
 
   useEffect(() => {
@@ -67,6 +74,7 @@ export default function DashboardPage() {
         { count: menuCount },
         { data: kitchenData },
         { data: recentData },
+        { data: ingredientsData },
       ] = await Promise.all([
         sb.from("orders")
           .select("total, payment_status")
@@ -89,6 +97,10 @@ export default function DashboardPage() {
           .neq("status", "draft")
           .order("created_at", { ascending: false })
           .limit(8),
+        sb.from("ingredients")
+          .select("expiry_date")
+          .eq("outlet_id", outletId)
+          .not("expiry_date", "is", null),
       ]);
 
       const paidOrders = (todayOrdersData ?? []).filter(o => o.payment_status === "paid");
@@ -109,6 +121,19 @@ export default function DashboardPage() {
       });
 
       setRecentOrders((recentData ?? []) as RecentOrder[]);
+
+      const todayMs = new Date().setHours(0, 0, 0, 0);
+      const expiryAlerts: ExpiryAlerts = { expired: 0, in3Days: 0, in5Days: 0 };
+      for (const row of (ingredientsData ?? [])) {
+        if (!row.expiry_date) continue;
+        const expMs = new Date(row.expiry_date).setHours(0, 0, 0, 0);
+        const diffDays = Math.ceil((expMs - todayMs) / 86400000);
+        if (diffDays < 0) expiryAlerts.expired++;
+        else if (diffDays <= 3) expiryAlerts.in3Days++;
+        else if (diffDays <= 5) expiryAlerts.in5Days++;
+      }
+      setExpiry(expiryAlerts);
+
       setLoading(false);
     }
 
@@ -143,6 +168,43 @@ export default function DashboardPage() {
               </p>
             </div>
             <span className="text-xs text-blue-600 dark:text-blue-400 font-medium shrink-0">View →</span>
+          </Link>
+        )}
+
+        {/* Inventory expiry alert banner */}
+        {(expiry.expired > 0 || expiry.in3Days > 0 || expiry.in5Days > 0) && (
+          <Link href="/inventory" className={cn(
+            "flex items-start gap-3 rounded-xl p-4 border hover:opacity-90 transition-opacity",
+            expiry.expired > 0
+              ? "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900/50"
+              : "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50"
+          )}>
+            <AlertTriangle className={cn(
+              "size-4 shrink-0 mt-0.5",
+              expiry.expired > 0 ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"
+            )} />
+            <div className="flex-1">
+              <p className={cn(
+                "text-sm font-medium",
+                expiry.expired > 0 ? "text-red-700 dark:text-red-400" : "text-amber-700 dark:text-amber-400"
+              )}>
+                Inventory expiry alert
+              </p>
+              <p className={cn(
+                "text-xs mt-0.5",
+                expiry.expired > 0 ? "text-red-600/70 dark:text-red-500/70" : "text-amber-600/70 dark:text-amber-500/70"
+              )}>
+                {[
+                  expiry.expired > 0 && `${expiry.expired} expired`,
+                  expiry.in3Days > 0 && `${expiry.in3Days} expiring within 3 days`,
+                  expiry.in5Days > 0 && `${expiry.in5Days} expiring within 5 days`,
+                ].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <span className={cn(
+              "text-xs font-medium shrink-0",
+              expiry.expired > 0 ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"
+            )}>View →</span>
           </Link>
         )}
 

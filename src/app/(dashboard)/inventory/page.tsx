@@ -57,6 +57,7 @@ interface Ingredient {
   cost_per_unit: number;
   supplier: string | null;
   notes: string | null;
+  expiry_date: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -110,6 +111,7 @@ const BLANK_FORM = {
   cost_per_unit: 0,
   supplier: "",
   notes: "",
+  expiry_date: "",
 };
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
@@ -122,6 +124,37 @@ function stockStatus(ing: Ingredient): "ok" | "low" | "out" {
   if (ing.current_stock <= 0) return "out";
   if (ing.current_stock <= ing.min_stock) return "low";
   return "ok";
+}
+
+function expiryStatus(expiry_date: string | null): "expired" | "critical" | "soon" | null {
+  if (!expiry_date) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const exp = new Date(expiry_date); exp.setHours(0, 0, 0, 0);
+  const diffDays = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+  if (diffDays < 0) return "expired";
+  if (diffDays <= 3) return "critical";
+  if (diffDays <= 5) return "soon";
+  return null;
+}
+
+function ExpiryBadge({ expiry_date }: { expiry_date: string | null }) {
+  if (!expiry_date) return null;
+  const status = expiryStatus(expiry_date);
+  if (!status) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const exp = new Date(expiry_date); exp.setHours(0, 0, 0, 0);
+  const diffDays = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+  const label = status === "expired" ? "Expired" : `Exp. ${diffDays}d`;
+  return (
+    <span className={cn(
+      "inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold mt-0.5",
+      status === "expired" && "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+      status === "critical" && "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+      status === "soon" && "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+    )}>
+      {label}
+    </span>
+  );
 }
 
 function calcPortions(recipe: RecipeWithIngredients): number {
@@ -239,6 +272,7 @@ function IngredientPanel({
           cost_per_unit: editing.cost_per_unit,
           supplier: editing.supplier ?? "",
           notes: editing.notes ?? "",
+          expiry_date: editing.expiry_date ?? "",
         }
       : BLANK_FORM
   );
@@ -353,6 +387,17 @@ function IngredientPanel({
               value={form.supplier}
               onChange={(e) => set("supplier", e.target.value)}
               placeholder="e.g. Fresh Farms Ltd"
+              className="h-9 text-sm"
+            />
+          </div>
+
+          {/* Expiry Date */}
+          <div className="space-y-1.5">
+            <Label className="text-xs">Expiry Date (optional)</Label>
+            <Input
+              type="date"
+              value={form.expiry_date}
+              onChange={(e) => set("expiry_date", e.target.value)}
               className="h-9 text-sm"
             />
           </div>
@@ -599,6 +644,7 @@ export default function InventoryPage() {
           cost_per_unit: form.cost_per_unit,
           supplier: form.supplier || null,
           notes: form.notes || null,
+          expiry_date: form.expiry_date || null,
           updated_at: new Date().toISOString(),
         })
         .eq("id", editingIng.id);
@@ -616,6 +662,7 @@ export default function InventoryPage() {
         cost_per_unit: form.cost_per_unit,
         supplier: form.supplier || null,
         notes: form.notes || null,
+        expiry_date: form.expiry_date || null,
       });
       if (error) { toast.error("Failed to add: " + error.message); return; }
       toast.success(`${form.name} added`);
@@ -821,6 +868,7 @@ export default function InventoryPage() {
                           {ing.supplier && (
                             <div className="text-[10px] text-muted-foreground">{ing.supplier}</div>
                           )}
+                          <ExpiryBadge expiry_date={ing.expiry_date} />
                         </td>
 
                         {/* Category badge */}

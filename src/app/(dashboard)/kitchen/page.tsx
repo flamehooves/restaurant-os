@@ -132,7 +132,8 @@ export default function KitchenPage() {
   const { outletId } = useOrg();
   const [orders, setOrders] = useState<KO[]>([]);
   const [servedToday, setServedToday] = useState(0);
-  // Track which cards are mid-flight to prevent double-clicks
+  // Track which cards are mid-flight — ref is synchronous (safe in concurrent mode)
+  const advancingRef = useRef<Set<string>>(new Set());
   const [advancing, setAdvancing] = useState<Set<string>>(new Set());
   // Track IDs we already counted optimistically so realtime doesn't double-count
   const optimisticallyServed = useRef<Set<string>>(new Set());
@@ -221,11 +222,10 @@ export default function KitchenPage() {
   const advanceOrder = useCallback(async (order: KO) => {
     const id = order.id;
 
-    // Prevent double-click
-    setAdvancing(prev => {
-      if (prev.has(id)) return prev;
-      const s = new Set(prev); s.add(id); return s;
-    });
+    // Synchronous guard — prevents double-fire in React 18 concurrent mode
+    if (advancingRef.current.has(id)) return;
+    advancingRef.current.add(id);
+    setAdvancing(prev => { const s = new Set(prev); s.add(id); return s; });
 
     const now = new Date().toISOString();
     const next =
@@ -258,11 +258,19 @@ export default function KitchenPage() {
       if (next === "ready")     update.ready_at    = now;
       if (next === "served")    update.served_at   = now;
 
-      const { error } = await supabase.from("kitchen_orders").update(update).eq("id", id);
+      // Use .select() so we can detect 0-row updates (e.g. session expired / RLS block)
+      const { data: updated, error } = await supabase
+        .from("kitchen_orders")
+        .update(update)
+        .eq("id", id)
+        .select("id");
 
-      if (error) {
-        toast.error("Failed to update order — " + error.message);
-        // Rollback
+      const failed = error || !updated || updated.length === 0;
+
+      if (failed) {
+        const msg = error?.message ?? "Order not found — please reload";
+        toast.error("Failed to update order — " + msg);
+        // Rollback optimistic update
         if (next === "served") {
           optimisticallyServed.current.delete(id);
           setServedToday(n => Math.max(0, n - 1));
@@ -288,6 +296,7 @@ export default function KitchenPage() {
       if (next === "ready")     toast.success(`${order.table_name} — order ready!`, { description: "Notify the server to deliver." });
       if (next === "served")    toast.success(`${order.table_name} — marked served ✓`);
     } finally {
+      advancingRef.current.delete(id);
       setAdvancing(prev => { const s = new Set(prev); s.delete(id); return s; });
     }
   }, []);
