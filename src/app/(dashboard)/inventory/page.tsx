@@ -157,11 +157,20 @@ function ExpiryBadge({ expiry_date }: { expiry_date: string | null }) {
   );
 }
 
+function toBaseUnit(amount: number, unit: string): number {
+  if (unit === "kg") return amount * 1000;
+  if (unit === "litres") return amount * 1000;
+  return amount;
+}
+
 function calcPortions(recipe: RecipeWithIngredients): number {
   if (!recipe.recipe_ingredients?.length) return 0;
   const ratios = recipe.recipe_ingredients.map((ri) => {
-    const stock = ri.ingredients?.current_stock ?? 0;
-    return ri.quantity_per_portion > 0 ? stock / ri.quantity_per_portion : Infinity;
+    const rawStock = ri.ingredients?.current_stock ?? 0;
+    const stockUnit = ri.ingredients?.unit ?? ri.unit;
+    const stock = toBaseUnit(rawStock, stockUnit);
+    const qty = toBaseUnit(ri.quantity_per_portion, ri.unit);
+    return qty > 0 ? stock / qty : Infinity;
   });
   return Math.floor(Math.min(...ratios));
 }
@@ -171,12 +180,12 @@ function limitingIngredient(recipe: RecipeWithIngredients): RecipeIngredientRow 
   let min = Infinity;
   let limiting: RecipeIngredientRow | null = null;
   for (const ri of recipe.recipe_ingredients) {
-    const stock = ri.ingredients?.current_stock ?? 0;
-    const ratio = ri.quantity_per_portion > 0 ? stock / ri.quantity_per_portion : Infinity;
-    if (ratio < min) {
-      min = ratio;
-      limiting = ri;
-    }
+    const rawStock = ri.ingredients?.current_stock ?? 0;
+    const stockUnit = ri.ingredients?.unit ?? ri.unit;
+    const stock = toBaseUnit(rawStock, stockUnit);
+    const qty = toBaseUnit(ri.quantity_per_portion, ri.unit);
+    const ratio = qty > 0 ? stock / qty : Infinity;
+    if (ratio < min) { min = ratio; limiting = ri; }
   }
   return limiting;
 }
@@ -460,8 +469,9 @@ function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
 
         const limitingShortfall =
           target > 0 && limiting?.ingredients
-            ? Math.max(0, (target - portions) * limiting.quantity_per_portion)
+            ? Math.max(0, (target - portions) * toBaseUnit(limiting.quantity_per_portion, limiting.unit))
             : 0;
+        const limitingShortfallUnit = limiting?.unit === "kg" ? "g" : limiting?.unit === "litres" ? "ml" : limiting?.unit ?? "";
 
         return (
           <div key={recipe.id} className="border rounded-xl p-4 space-y-3 bg-card">
@@ -503,7 +513,7 @@ function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
                 </div>
                 {target > 0 && limitingShortfall > 0 && (
                   <div className="text-amber-600 dark:text-amber-400">
-                    Need {limitingShortfall.toFixed(1)} more {limiting.unit} of {limiting.ingredients.name} to reach target
+                    Need {limitingShortfall.toFixed(1)} more {limitingShortfallUnit} of {limiting.ingredients.name} to reach target
                   </div>
                 )}
               </div>
@@ -516,7 +526,7 @@ function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
                   const ing = ri.ingredients;
                   if (!ing) return null;
                   const possible = ri.quantity_per_portion > 0
-                    ? Math.floor(ing.current_stock / ri.quantity_per_portion)
+                    ? Math.floor(toBaseUnit(ing.current_stock, ing.unit) / toBaseUnit(ri.quantity_per_portion, ri.unit))
                     : Infinity;
                   return (
                     <div key={ri.id} className="flex items-center justify-between text-[11px]">
