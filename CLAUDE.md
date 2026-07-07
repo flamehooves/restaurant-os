@@ -72,10 +72,10 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 |---|---|---|
 | `/login` | `(auth)/login/page.tsx` | Supabase Auth |
 | `/dashboard` | `(dashboard)/dashboard/page.tsx` | Mock data |
-| `/pos` | `(dashboard)/pos/page.tsx` | Supabase (orders, customers, kitchen_orders) |
+| `/pos` | `(dashboard)/pos/page.tsx` | Supabase (orders, customers, kitchen_orders, campaigns) |
 | `/kitchen` | `(dashboard)/kitchen/page.tsx` | Supabase Realtime |
 | `/tables` | `(dashboard)/tables/page.tsx` | Client state + QR generation |
-| `/menu` | `(dashboard)/menu/page.tsx` | Mock data |
+| `/menu` | `(dashboard)/menu/page.tsx` | Supabase (menu_items, menu_categories) |
 | `/order/[tableId]` | `(guest)/order/[tableId]/page.tsx` | Supabase (anon insert) |
 | `/settings` | `(dashboard)/settings/page.tsx` | Supabase (org, team, invites) |
 
@@ -136,6 +136,22 @@ src/components/layout/
 NEXT_PUBLIC_SUPABASE_URL=https://...supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 ```
+
+---
+
+## POS — discounts at checkout
+Two ways to apply a discount in the cart panel or payment dialog:
+1. **Promo code** — enter a code from an active Marketing campaign. Validates: status=active, date range, day-of-week, min order value, max uses. Increments `campaigns.current_uses` on successful order.
+2. **Manual discount** — enter a flat ₹ amount directly. Clears any applied campaign.
+
+State lives in `pos/page.tsx`: `discount`, `couponCode`, `appliedCampaign`, `applyCoupon(subtotal)`.
+
+---
+
+## Images — Supabase Storage
+- Buckets: `logos` (2 MB, public) and `menu-images` (5 MB, public). Created by migrations 004 and 005.
+- All `<Image>` components displaying Supabase storage URLs use `unoptimized` to bypass Next.js/Vercel image optimization (which can break Supabase URLs).
+- `next.config.ts` remotePatterns includes `*.supabase.co`.
 
 ---
 
