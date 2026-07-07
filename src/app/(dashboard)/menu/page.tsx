@@ -110,7 +110,7 @@ function ImagePicker({
       {/* Preview */}
       {value && (
         <div className="relative h-28 rounded-lg overflow-hidden border group">
-          <Image src={value} alt="preview" fill className="object-cover" />
+          <Image src={value} alt="preview" fill className="object-cover" unoptimized />
           <button
             onClick={() => onChange("")}
             className="absolute top-1 right-1 size-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
@@ -424,7 +424,7 @@ export default function MenuPage() {
                                 <div className="flex items-center gap-3">
                                   {item.image_url ? (
                                     <div className="size-9 rounded-md overflow-hidden shrink-0">
-                                      <Image src={item.image_url} alt={item.name} width={36} height={36} className="object-cover w-full h-full" />
+                                      <Image src={item.image_url} alt={item.name} width={36} height={36} className="object-cover w-full h-full" unoptimized />
                                     </div>
                                   ) : (
                                     <div className="size-9 rounded-md bg-muted flex items-center justify-center text-lg shrink-0">🍽️</div>

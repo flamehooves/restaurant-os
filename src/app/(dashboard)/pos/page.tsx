@@ -5,7 +5,7 @@ import Image from "next/image";
 import {
   Search, Plus, Minus, Trash2, ChevronRight, Printer,
   X, ImageIcon, UserCircle, Star, ClipboardList,
-  CheckCircle2, PlusCircle, Banknote, ArrowRightLeft,
+  CheckCircle2, PlusCircle, Banknote, ArrowRightLeft, Tag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,7 +55,7 @@ function ItemCard({ item, inCart, onAdd }: {
       <div className="relative h-28 bg-muted/40 border-b overflow-hidden">
         {item.imageUrl ? (
           <Image src={item.imageUrl} alt={item.name} fill
-            className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="(max-width:768px) 50vw,25vw" />
+            className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="(max-width:768px) 50vw,25vw" unoptimized />
         ) : (
           <div className="h-full flex flex-col items-center justify-center">
             <ImageIcon className="size-5 text-muted-foreground/25" />
@@ -130,6 +130,12 @@ export default function POSPage() {
   const [discount,       setDiscount]       = useState(0);
   const [tip,            setTip]            = useState(0);
   const [submitting,     setSubmitting]     = useState(false);
+
+  // ── Coupon code ──
+  const [couponCode,      setCouponCode]      = useState("");
+  const [couponLoading,   setCouponLoading]   = useState(false);
+  const [couponError,     setCouponError]     = useState("");
+  const [appliedCampaign, setAppliedCampaign] = useState<{ id: string; name: string; discount_type: string; discount_value: number } | null>(null);
 
   // ── Table picker ──
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
@@ -364,6 +370,11 @@ export default function POSPage() {
       });
     }
 
+    if (appliedCampaign) {
+      const sbCamp = createClient();
+      const { data: campRow } = await sbCamp.from("campaigns").select("current_uses").eq("id", appliedCampaign.id).single();
+      if (campRow) await sbCamp.from("campaigns").update({ current_uses: (campRow as { current_uses: number }).current_uses + 1 }).eq("id", appliedCampaign.id);
+    }
     setPaymentDialog(false);
     toast.success(
       `Table ${draftOrder.table_number} billed · ₹${billTotal.toFixed(0)}`,
@@ -449,6 +460,10 @@ export default function POSPage() {
             last_visit_at: new Date().toISOString() }).eq("id", matchedCustomer.id);
         }
       }
+      if (appliedCampaign) {
+        const { data: campRow } = await sb.from("campaigns").select("current_uses").eq("id", appliedCampaign.id).single();
+        if (campRow) await sb.from("campaigns").update({ current_uses: (campRow as { current_uses: number }).current_uses + 1 }).eq("id", appliedCampaign.id);
+      }
       setPaymentDialog(false);
       toast.success(`${orderType} order · ₹${simpleTotal.toFixed(0)} · ${paymentMethod}`);
 
@@ -480,10 +495,55 @@ export default function POSPage() {
     setSubmitting(false);
   }
 
+  async function applyCoupon(currentSubtotal: number) {
+    const code = couponCode.trim();
+    if (!code) return;
+    setCouponLoading(true);
+    setCouponError("");
+    const sb = createClient();
+    const { data, error } = await sb
+      .from("campaigns")
+      .select("id, name, discount_type, discount_value, min_order_value, max_uses, current_uses, status, start_date, end_date, days_of_week")
+      .eq("organization_id", orgId)
+      .ilike("promo_code", code)
+      .single();
+    setCouponLoading(false);
+    if (error || !data) { setCouponError("Invalid promo code"); return; }
+    const camp = data as { id: string; name: string; discount_type: string; discount_value: number; min_order_value: number; max_uses: number | null; current_uses: number; status: string; start_date: string | null; end_date: string | null; days_of_week: number[] | null };
+    if (camp.status !== "active") { setCouponError("This promo code is not active"); return; }
+    const today = new Date();
+    const todayStr = today.toISOString().split("T")[0];
+    if (camp.start_date && todayStr < camp.start_date) { setCouponError("Promo code not yet valid"); return; }
+    if (camp.end_date && todayStr > camp.end_date) { setCouponError("Promo code has expired"); return; }
+    if (camp.days_of_week && camp.days_of_week.length > 0 && !camp.days_of_week.includes(today.getDay())) {
+      setCouponError("Promo code not valid today"); return;
+    }
+    if (currentSubtotal < camp.min_order_value) {
+      setCouponError(`Minimum order ₹${camp.min_order_value.toFixed(0)} required`); return;
+    }
+    if (camp.max_uses !== null && camp.current_uses >= camp.max_uses) {
+      setCouponError("Promo code usage limit reached"); return;
+    }
+    const discountAmt = camp.discount_type === "percentage"
+      ? Math.round((currentSubtotal * camp.discount_value) / 100)
+      : camp.discount_value;
+    setDiscount(discountAmt);
+    setAppliedCampaign({ id: camp.id, name: camp.name, discount_type: camp.discount_type, discount_value: camp.discount_value });
+    setCouponError("");
+  }
+
+  function removeCoupon() {
+    setAppliedCampaign(null);
+    setCouponCode("");
+    setCouponError("");
+    setDiscount(0);
+  }
+
   function resetAll() {
     setCart([]); setDiscount(0); setTip(0);
     setSelectedTable(null); setSelectedTableId(null);
     setDraftOrder(null); setCustomerPhone(""); setCustomerName(""); setMatchedCustomer(null);
+    setCouponCode(""); setCouponError(""); setAppliedCampaign(null);
   }
 
   async function handleMergeTab(targetTable: TableRow) {
@@ -794,10 +854,35 @@ export default function POSPage() {
             // Takeaway / Delivery
             cart.length > 0 ? (
               <div className="space-y-2.5">
+                {/* Coupon code row */}
+                {appliedCampaign ? (
+                  <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5">
+                    <Tag className="size-3 text-emerald-600 shrink-0" />
+                    <span className="text-[10px] text-emerald-700 dark:text-emerald-400 flex-1 font-medium truncate">
+                      {appliedCampaign.name} — {appliedCampaign.discount_type === "percentage" ? `${appliedCampaign.discount_value}% off` : `₹${appliedCampaign.discount_value} off`}
+                    </span>
+                    <button onClick={removeCoupon} className="text-emerald-600 hover:text-emerald-800"><X className="size-3" /></button>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <div className="flex gap-1.5">
+                      <Input
+                        value={couponCode} onChange={e => { setCouponCode(e.target.value); setCouponError(""); }}
+                        onKeyDown={e => { if (e.key === "Enter") applyCoupon(simpleSubtotal); }}
+                        placeholder="Promo code" className="h-7 text-xs flex-1" />
+                      <Button size="sm" variant="outline" className="h-7 text-xs px-2.5"
+                        disabled={couponLoading || !couponCode.trim()}
+                        onClick={() => applyCoupon(simpleSubtotal)}>
+                        {couponLoading ? "…" : "Apply"}
+                      </Button>
+                    </div>
+                    {couponError && <p className="text-[10px] text-destructive">{couponError}</p>}
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <div className="flex-1">
                     <label className="text-[10px] text-muted-foreground block mb-1">Discount (₹)</label>
-                    <Input type="number" min="0" value={discount || ""} onChange={e => setDiscount(Number(e.target.value))} placeholder="0" className="h-7 text-xs" />
+                    <Input type="number" min="0" value={discount || ""} onChange={e => { setDiscount(Number(e.target.value)); if (appliedCampaign) setAppliedCampaign(null); }} placeholder="0" className="h-7 text-xs" />
                   </div>
                   <div className="flex-1">
                     <label className="text-[10px] text-muted-foreground block mb-1">Tip (₹)</label>
@@ -915,10 +1000,35 @@ export default function POSPage() {
                     <span>Items ({(draftOrder?.items.length ?? 0) + cart.length})</span>
                     <span className="tabular-nums">₹{(draftOrder?.subtotal ?? 0 + cartSubtotal).toFixed(0)}</span>
                   </div>
+                  {/* Coupon code */}
+                  {appliedCampaign ? (
+                    <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5">
+                      <Tag className="size-3 text-emerald-600 shrink-0" />
+                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 flex-1 font-medium truncate">
+                        {appliedCampaign.name} — {appliedCampaign.discount_type === "percentage" ? `${appliedCampaign.discount_value}% off` : `₹${appliedCampaign.discount_value} off`}
+                      </span>
+                      <button onClick={removeCoupon} className="text-emerald-600 hover:text-emerald-800"><X className="size-3" /></button>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <div className="flex gap-1.5">
+                        <Input
+                          value={couponCode} onChange={e => { setCouponCode(e.target.value); setCouponError(""); }}
+                          onKeyDown={e => { if (e.key === "Enter") applyCoupon(draftOrder?.subtotal ?? 0 + cartSubtotal); }}
+                          placeholder="Promo code" className="h-7 text-xs flex-1" />
+                        <Button size="sm" variant="outline" className="h-7 text-xs px-2.5"
+                          disabled={couponLoading || !couponCode.trim()}
+                          onClick={() => applyCoupon(draftOrder?.subtotal ?? 0 + cartSubtotal)}>
+                          {couponLoading ? "…" : "Apply"}
+                        </Button>
+                      </div>
+                      {couponError && <p className="text-[10px] text-destructive">{couponError}</p>}
+                    </div>
+                  )}
                   <div className="flex gap-2 items-center">
                     <div className="flex-1">
                       <label className="text-[10px] text-muted-foreground block mb-1">Discount (₹)</label>
-                      <Input type="number" min="0" value={discount || ""} onChange={e => setDiscount(Number(e.target.value))} placeholder="0" className="h-7 text-xs" />
+                      <Input type="number" min="0" value={discount || ""} onChange={e => { setDiscount(Number(e.target.value)); if (appliedCampaign) setAppliedCampaign(null); }} placeholder="0" className="h-7 text-xs" />
                     </div>
                     <div className="flex-1">
                       <label className="text-[10px] text-muted-foreground block mb-1">Tip (₹)</label>

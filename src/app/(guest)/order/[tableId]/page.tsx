@@ -474,7 +474,7 @@ function MenuRow({ item, cart, onAdd, onUpdate }: {
     <div className="flex items-center gap-3 py-3 border-b last:border-0">
       {item.image_url && (
         <div className="relative size-20 rounded-xl overflow-hidden shrink-0">
-          <Image src={item.image_url} alt={item.name} fill className="object-cover" sizes="80px" />
+          <Image src={item.image_url} alt={item.name} fill className="object-cover" sizes="80px" unoptimized />
         </div>
       )}
       <div className="flex-1 min-w-0">

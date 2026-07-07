@@ -137,7 +137,7 @@ function OrgSection() {
         <div className="flex items-center gap-4 p-4 border rounded-xl bg-muted/20">
           <div className="size-20 rounded-xl border-2 border-dashed border-border flex items-center justify-center bg-background overflow-hidden shrink-0">
             {logoUrl ? (
-              <Image src={logoUrl} alt="Logo" width={80} height={80} className="object-cover w-full h-full" />
+              <Image src={logoUrl} alt="Logo" width={80} height={80} className="object-cover w-full h-full" unoptimized />
             ) : (
               <div className="flex flex-col items-center gap-1 text-muted-foreground/40">
                 <ImageIcon className="size-6" />

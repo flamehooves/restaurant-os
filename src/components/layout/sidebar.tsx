@@ -120,7 +120,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
       <div className="h-14 flex items-center px-4 border-b border-sidebar-border gap-2.5">
         {orgLogo ? (
           <div className="size-8 rounded-lg overflow-hidden shrink-0 border border-border">
-            <Image src={orgLogo} alt={orgName} width={32} height={32} className="object-cover w-full h-full" />
+            <Image src={orgLogo} alt={orgName} width={32} height={32} className="object-cover w-full h-full" unoptimized />
           </div>
         ) : (
           <div className="size-8 rounded-lg bg-foreground flex items-center justify-center shrink-0">
