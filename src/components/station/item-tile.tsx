@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { Check, CheckCheck, Clock, Minus, Plus } from "lucide-react";
+import { Check, CheckCheck, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ItemGroup } from "@/lib/stations";
 import { formatWait, minutesSince, urgency } from "./utils";
 
 /**
  * One big tile per item: "Tea ×7" with Done buttons.
- * The stepper picks how many to mark (defaults to 1, capped at the pending total).
+ * "Done 1" marks the oldest one; "All N" clears the item. Nothing else to think about.
  */
 export function ItemTile({
   group, now, highlighted, showStation, onDone,
@@ -19,8 +18,6 @@ export function ItemTile({
   showStation?: boolean;
   onDone: (n: number) => void;
 }) {
-  const [picked, setPicked] = useState(1);
-  const n = Math.min(Math.max(1, picked), group.total);
   const wait = minutesSince(group.oldestAt, now);
   const level = urgency(wait);
   const tickets = new Set(group.lines.map(l => l.kitchen_order_id)).size;
@@ -28,7 +25,7 @@ export function ItemTile({
   return (
     <div
       className={cn(
-        "rounded-2xl border-2 bg-card p-4 flex flex-col gap-4 transition-[border-color,box-shadow] duration-300",
+        "h-full rounded-2xl border-2 bg-card p-4 sm:p-5 flex flex-col gap-4 transition-[border-color,box-shadow] duration-300",
         level === "amber" && "border-amber-400 dark:border-amber-600",
         level === "red" && "border-red-500 dark:border-red-600",
         level === "ok" && "border-border",
@@ -57,45 +54,22 @@ export function ItemTile({
         </div>
       </div>
 
-      {group.total > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <button
-            type="button"
-            aria-label="One less"
-            disabled={n <= 1}
-            onClick={() => setPicked(Math.max(1, n - 1))}
-            className="press-squash size-14 rounded-xl border-2 flex items-center justify-center disabled:opacity-30 hover:bg-accent"
-          >
-            <Minus className="size-6" />
-          </button>
-          <span className="w-12 text-center text-3xl font-bold tabular-nums" aria-live="polite">{n}</span>
-          <button
-            type="button"
-            aria-label="One more"
-            disabled={n >= group.total}
-            onClick={() => setPicked(Math.min(group.total, n + 1))}
-            className="press-squash size-14 rounded-xl border-2 flex items-center justify-center disabled:opacity-30 hover:bg-accent"
-          >
-            <Plus className="size-6" />
-          </button>
-        </div>
-      )}
-
-      <div className={cn("grid gap-3", group.total > 1 ? "grid-cols-2" : "grid-cols-1")}>
+      {/* Two big, equal buttons pinned to the bottom so every tile lines up */}
+      <div className={cn("mt-auto grid gap-3", group.total > 1 ? "grid-cols-2" : "grid-cols-1")}>
         <button
           type="button"
-          onClick={() => { onDone(n); setPicked(1); }}
-          className="press-squash h-16 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-semibold flex items-center justify-center gap-2"
+          onClick={() => onDone(1)}
+          className="press-squash h-16 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-semibold whitespace-nowrap flex items-center justify-center gap-2 px-3"
         >
-          <Check className="size-6" /> Done {n}
+          <Check className="size-6 shrink-0" /> Done 1
         </button>
         {group.total > 1 && (
           <button
             type="button"
-            onClick={() => { onDone(group.total); setPicked(1); }}
-            className="press-squash h-16 rounded-xl border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-lg sm:text-xl font-semibold flex items-center justify-center gap-2"
+            onClick={() => onDone(group.total)}
+            className="press-squash h-16 rounded-xl border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-xl font-semibold whitespace-nowrap flex items-center justify-center gap-2 px-3"
           >
-            <CheckCheck className="size-6 max-[400px]:hidden" /> Done all ({group.total})
+            <CheckCheck className="size-6 shrink-0" /> All {group.total}
           </button>
         )}
       </div>

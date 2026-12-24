@@ -74,10 +74,12 @@ export function StationScreen(p: StationScreenProps) {
               <ArrowLeft className="size-5" />
             </Link>
           )}
-          <div className="min-w-0 flex-1">
+          {/* On phones the station buttons below already say which station this is */}
+          <div className="min-w-0 flex-1 max-sm:hidden">
             <p className="text-xs uppercase tracking-widest text-muted-foreground">Station</p>
             <h1 className="text-xl font-bold leading-tight truncate">{stationLabel}</h1>
           </div>
+          <div className="sm:hidden flex-1" />
           <div className="text-right shrink-0 px-1">
             <p className="text-3xl font-bold tabular-nums leading-none">{total}</p>
             <p className="text-xs text-muted-foreground mt-0.5">to make</p>
@@ -100,38 +102,28 @@ export function StationScreen(p: StationScreenProps) {
           </button>
         </div>
 
-        {p.stationColumn && p.stations.length > 0 && (
-          <nav aria-label="Choose station" className="mx-auto max-w-5xl px-3 sm:px-5 pb-2 flex gap-2 overflow-x-auto [scrollbar-width:none]">
-            {[...p.stations, ALL_STATIONS].map(s => {
-              const active = s === p.station;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => p.onStationChange(s)}
-                  className={cn(
-                    "press-squash h-12 shrink-0 rounded-xl px-5 text-lg font-semibold border-2 whitespace-nowrap",
-                    active ? "bg-foreground text-background border-foreground" : "border-border hover:bg-accent",
-                  )}
-                >
-                  {s === ALL_STATIONS ? "All" : s}
-                </button>
-              );
-            })}
-          </nav>
-        )}
-
+        {/* One row: station picker (scrolls if many) + compact view switch */}
         {!noStations && (
-          <div className="mx-auto max-w-5xl px-3 sm:px-5 pb-3">
+          <div className="mx-auto max-w-5xl px-3 sm:px-5 pb-3 flex items-center gap-3">
+            {p.stationColumn && p.stations.length > 0 ? (
+              <div className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none]">
+                <SegmentedControl<string>
+                  ariaLabel="Choose station"
+                  value={p.station}
+                  onChange={p.onStationChange}
+                  className="[&>button]:h-11 [&>button]:px-4 [&>button]:text-base"
+                  options={[...p.stations, ALL_STATIONS].map(s => ({ value: s, label: s === ALL_STATIONS ? "All" : s }))}
+                />
+              </div>
+            ) : <div className="flex-1" />}
             <SegmentedControl<StationView>
               ariaLabel="View"
               value={p.view}
               onChange={p.onViewChange}
-              className="w-full grid grid-cols-2 [&>button]:h-11 [&>button]:justify-center [&>button]:text-base [&>button]:px-4 [&>button>svg]:size-5"
+              className="shrink-0 [&>button]:h-11 [&>button]:px-3 [&>button]:text-base [&>button>svg]:size-5"
               options={[
-                { value: "items", label: "By item", icon: LayoutGrid },
-                { value: "orders", label: "By order", icon: ListChecks },
+                { value: "items", label: <span className="max-sm:sr-only">By item</span>, icon: LayoutGrid },
+                { value: "orders", label: <span className="max-sm:sr-only">By order</span>, icon: ListChecks },
               ]}
             />
           </div>
@@ -182,7 +174,7 @@ export function StationScreen(p: StationScreenProps) {
             ))}
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 items-start">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ticketsWithLines.map(({ ticket, lines }) => (
               <TicketCard
                 key={ticket.id}
