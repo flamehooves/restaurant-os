@@ -71,7 +71,7 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 | Route | File | Backend |
 |---|---|---|
 | `/login` | `(auth)/login/page.tsx` | Supabase Auth |
-| `/dashboard` | `(dashboard)/dashboard/page.tsx` | Mock data |
+| `/dashboard` | `(dashboard)/dashboard/page.tsx` | Supabase (orders, kitchen, ingredients, recipes) |
 | `/pos` | `(dashboard)/pos/page.tsx` | Supabase (orders, customers, kitchen_orders, campaigns) |
 | `/kitchen` | `(dashboard)/kitchen/page.tsx` | Supabase Realtime |
 | `/tables` | `(dashboard)/tables/page.tsx` | Client state + QR generation |
@@ -79,6 +79,11 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 | `/order/[tableId]` | `(guest)/order/[tableId]/page.tsx` | Supabase (anon insert) |
 | `/settings` | `(dashboard)/settings/page.tsx` | Supabase (org, team, invites) |
 
+
+### Dashboard: Items Left to Sell card
+- `src/components/dashboard/sellable-items-card.tsx` — per menu item: units sold (Today / 7d / 30d, from `order_items` joined to outlet `orders`, excl. draft/cancelled) and "can make" portions from current ingredient stock via the linked recipe (`src/lib/portions.ts`)
+- Sort menu: most/least sold, fewest/most left to make, name. Items with no recipe show "No recipe"
+- NOTE: ingredient `current_stock` is NOT auto-deducted on sale — it only changes via manual Inventory edits
 
 ### Kitchen item ready toggles
 - Each item on a New/Preparing kitchen card has a switch (or tap the row) that sets `kitchen_order_items.is_ready` / `ready_at` (migration `012_kitchen_item_ready.sql`)

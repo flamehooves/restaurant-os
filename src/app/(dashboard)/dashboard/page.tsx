@@ -13,6 +13,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { SellableItemsCard } from "@/components/dashboard/sellable-items-card";
 
 interface RecentOrder {
   id: string; order_number: string; table_number: string | null;
@@ -321,6 +322,9 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Items left to sell — stock-based portions vs sales */}
+        <SellableItemsCard orgId={orgId} outletId={outletId} />
       </div>
     </div>
   );
