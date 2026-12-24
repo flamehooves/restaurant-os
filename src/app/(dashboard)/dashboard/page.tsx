@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { SellableItemsCard } from "@/components/dashboard/sellable-items-card";
+import { OwnerInsights } from "@/components/dashboard/owner-insights";
 
 interface RecentOrder {
   id: string; order_number: string; table_number: string | null;
@@ -241,6 +242,9 @@ export default function DashboardPage() {
             href="/menu"
           />
         </div>
+
+        {/* Owner insights: tables, channels, revenue, hourly, top items, payments */}
+        <OwnerInsights outletId={outletId} />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Recent orders */}

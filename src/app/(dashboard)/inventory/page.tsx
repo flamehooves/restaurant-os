@@ -439,8 +439,54 @@ function IngredientPanel({
 
 // ─── Portions Panel ──────────────────────────────────────────────────────────────
 
-function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
-  if (recipes.length === 0) {
+type PortionFilter = "all" | "out" | "below" | "ok";
+type PortionSort = "fewest" | "most" | "name";
+
+const PORTION_FILTERS: { key: PortionFilter; label: string }[] = [
+  { key: "all",   label: "All" },
+  { key: "out",   label: "Can't make" },
+  { key: "below", label: "Below target" },
+  { key: "ok",    label: "On target" },
+];
+
+function portionStatus(recipe: RecipeWithIngredients): Exclude<PortionFilter, "all"> {
+  const portions = calcPortions(recipe);
+  const target = recipe.target_portions ?? 0;
+  if (portions === 0) return "out";
+  if (target > 0 && portions < target) return "below";
+  return "ok";
+}
+
+function PortionsPanel({ recipes: allRecipes }: { recipes: RecipeWithIngredients[] }) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<PortionFilter>("all");
+  const [sort, setSort] = useState<PortionSort>("fewest");
+
+  const counts = useMemo(() => {
+    const c = { all: allRecipes.length, out: 0, below: 0, ok: 0 };
+    for (const r of allRecipes) c[portionStatus(r)]++;
+    return c;
+  }, [allRecipes]);
+
+  const recipes = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = allRecipes.filter((r) => {
+      if (filter !== "all" && portionStatus(r) !== filter) return false;
+      if (!q) return true;
+      return (
+        r.name.toLowerCase().includes(q) ||
+        (r.menu_items?.name ?? "").toLowerCase().includes(q) ||
+        r.recipe_ingredients.some((ri) => (ri.ingredients?.name ?? "").toLowerCase().includes(q))
+      );
+    });
+    return list.sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name)
+      : sort === "most" ? calcPortions(b) - calcPortions(a)
+      : calcPortions(a) - calcPortions(b)
+    );
+  }, [allRecipes, query, filter, sort]);
+
+  if (allRecipes.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-8 text-center">
         <div className="size-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
@@ -455,7 +501,63 @@ function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-3">
+    <div className="flex-1 flex flex-col overflow-hidden">
+      {/* Search + filter toolbar */}
+      <div className="px-4 pt-3 pb-2 space-y-2 border-b shrink-0">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search dish or ingredient…"
+              className="pl-8 h-8 text-xs"
+            />
+            {query && (
+              <button
+                onClick={() => setQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Clear search"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as PortionSort)}
+            className="h-8 rounded-md border bg-background px-2 text-xs"
+            aria-label="Sort recipes"
+          >
+            <option value="fewest">Fewest portions first</option>
+            <option value="most">Most portions first</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+        <div className="flex gap-1.5 flex-wrap">
+          {PORTION_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={cn(
+                "h-7 px-2.5 rounded-full text-[12px] border transition-colors",
+                filter === f.key
+                  ? "bg-foreground text-background border-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {f.label} <span className="opacity-60 tabular-nums">{counts[f.key]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      {recipes.length === 0 && (
+        <div className="py-12 text-center text-xs text-muted-foreground">
+          No recipes match{query ? ` "${query}"` : ""}.
+        </div>
+      )}
       {recipes.map((recipe) => {
         const portions = calcPortions(recipe);
         const target = recipe.target_portions ?? 0;
@@ -544,6 +646,7 @@ function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
