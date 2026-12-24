@@ -15,6 +15,7 @@ import {
   type ReferralEvent,
 } from "@/lib/crud";
 import { cn } from "@/lib/utils";
+import { SearchExpand } from "@/components/ui/search-expand";
 import {
   Search,
   Users,
@@ -192,10 +193,7 @@ export default function CustomersPage() {
                 )}
 
                 <div className="flex items-center gap-2 p-4 pb-3 flex-wrap">
-                  <div className="relative flex-1 min-w-40">
-                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                    <Input placeholder="Name, phone, email…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-sm" />
-                  </div>
+                  <SearchExpand value={search} onChange={setSearch} placeholder="Name, phone, email…" collapsedWidth="12rem" expandedWidth="22rem" />
                   <div className="flex gap-1 flex-wrap">
                     {(["all", "platinum", "gold", "silver", "bronze"] as const).map(t => (
                       <button key={t}

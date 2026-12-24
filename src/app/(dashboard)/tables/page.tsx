@@ -11,6 +11,7 @@ import { Printer, Download, Plus, X, Pencil, Check, Store, LayoutGrid, QrCode, C
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { TableGraphic } from "@/components/tables/table-graphic";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TABLE_STATUS, TABLE_STATUS_ORDER, tableStatus, type TableStatus } from "@/lib/table-status";
 
 interface TableEntry {
@@ -340,27 +341,22 @@ export default function TablesPage() {
         title="Tables"
         subtitle={loading ? "Loading…" : `${tables.length} tables · ${occupiedCount} occupied · ${availableCount} available`}
       >
-        <div className="flex items-center gap-1 border rounded-lg p-0.5">
-          <button
-            onClick={() => setView("qr")}
-            className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
-              view === "qr" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-          >
-            <QrCode className="size-3" /> QR Codes
-          </button>
-          <button
-            onClick={() => setView("floor")}
-            className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
-              view === "floor" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-          >
-            <LayoutGrid className="size-3" /> Floor Status
-            {occupiedCount > 0 && (
-              <span className="size-4 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center">
-                {occupiedCount}
-              </span>
-            )}
-          </button>
-        </div>
+        <SegmentedControl
+          ariaLabel="Tables view"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "qr", label: "QR Codes", icon: QrCode },
+            {
+              value: "floor", label: "Floor Status", icon: LayoutGrid,
+              badge: occupiedCount > 0 ? (
+                <span className="size-4 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center">
+                  {occupiedCount}
+                </span>
+              ) : undefined,
+            },
+          ]}
+        />
         {/* Always rendered (hidden on Floor view) so the view toggle doesn't shift sideways */}
         <Button
           size="sm" variant="outline"

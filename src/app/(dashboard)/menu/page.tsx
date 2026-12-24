@@ -10,6 +10,7 @@ import {
 } from "@/lib/crud";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { SearchExpand } from "@/components/ui/search-expand";
 import {
   Search, Plus, X, Pencil, Trash2, Check, BookOpen,
   Upload, Link2, ImageIcon, Loader2,
@@ -365,10 +366,7 @@ export default function MenuPage() {
         {/* Main content */}
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex items-center gap-2 px-5 py-3 border-b bg-background shrink-0">
-            <div className="relative flex-1 max-w-72">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-              <Input placeholder="Search items…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-sm" />
-            </div>
+            <SearchExpand value={search} onChange={setSearch} placeholder="Search items…" collapsedWidth="12rem" expandedWidth="24rem" />
             <div className="ml-auto">
               <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={openAdd}>
                 <Plus className="size-3" /> Add Item

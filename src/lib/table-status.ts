@@ -5,8 +5,8 @@ export type TableStatus = "available" | "occupied" | "reserved" | "cleaning";
 
 export const TABLE_STATUS: Record<TableStatus, { label: string; color: string }> = {
   occupied:  { label: "Occupied",  color: "#e5484d" }, // red
-  reserved:  { label: "Reserved",  color: "#257de0" }, // blue
-  available: { label: "Available", color: "#f2a600" }, // yellow
+  reserved:  { label: "Reserved",  color: "#f2a600" }, // yellow
+  available: { label: "Available", color: "#22a35a" }, // green
   cleaning:  { label: "Inactive",  color: "#9ca3af" }, // grey
 };
 

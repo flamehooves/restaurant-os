@@ -24,6 +24,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { useTabPill } from "@/hooks/use-tab-pill";
+import { VelocityBar } from "@/components/ui/velocity-bar";
+import { SearchExpand } from "@/components/ui/search-expand";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSkeletonHandoff } from "@/components/ui/skeleton-handoff";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -461,6 +466,7 @@ function PortionsPanel({ recipes: allRecipes }: { recipes: RecipeWithIngredients
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PortionFilter>("all");
   const [sort, setSort] = useState<PortionSort>("fewest");
+  const { listRef: filterListRef, pillRef: filterPillRef } = useTabPill<HTMLDivElement>();
 
   const counts = useMemo(() => {
     const c = { all: allRecipes.length, out: 0, below: 0, ok: 0 };
@@ -505,24 +511,12 @@ function PortionsPanel({ recipes: allRecipes }: { recipes: RecipeWithIngredients
       {/* Search + filter toolbar */}
       <div className="px-4 pt-3 pb-2 space-y-2 border-b shrink-0">
         <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search dish or ingredient…"
-              className="pl-8 h-8 text-xs"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                aria-label="Clear search"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
+          <SearchExpand
+            value={query}
+            onChange={setQuery}
+            placeholder="Search dish or ingredient…"
+            collapsedWidth="14rem"
+          />
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as PortionSort)}
@@ -534,15 +528,17 @@ function PortionsPanel({ recipes: allRecipes }: { recipes: RecipeWithIngredients
             <option value="name">Name (A–Z)</option>
           </select>
         </div>
-        <div className="flex gap-1.5 flex-wrap">
+        <div ref={filterListRef} className="relative flex gap-1.5 flex-wrap">
+          <span ref={filterPillRef} aria-hidden className="tab-pill bg-foreground [--pill-radius:9999px]" />
           {PORTION_FILTERS.map((f) => (
             <button
               key={f.key}
               onClick={() => setFilter(f.key)}
+              aria-pressed={filter === f.key}
               className={cn(
-                "h-7 px-2.5 rounded-full text-[12px] border transition-colors",
+                "press-squash relative z-10 h-7 px-2.5 rounded-full text-[12px] border transition-colors duration-200",
                 filter === f.key
-                  ? "bg-foreground text-background border-foreground"
+                  ? "text-background border-transparent"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -596,14 +592,7 @@ function PortionsPanel({ recipes: allRecipes }: { recipes: RecipeWithIngredients
 
             {/* Progress bar */}
             {target > 0 && (
-              <div className="space-y-1">
-                <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                  <div
-                    className={cn("h-full rounded-full transition-all", barColor)}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
+              <VelocityBar value={pct} fillClassName={barColor} ariaLabel={`${recipe.name} portions vs target`} />
             )}
 
             {/* Limiting ingredient */}
@@ -668,6 +657,8 @@ export default function InventoryPage() {
   const [selectedIng, setSelectedIng] = useState<string | null>(null); // for row detail
   const [sortField, setSortField] = useState<"name" | "stock" | "cost">("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const { listRef: catListRef, pillRef: catPillRef } = useTabPill<HTMLDivElement>();
+  const listPhase = useSkeletonHandoff(loading);
 
   // ── Data loading ─────────────────────────────────────────────────────────────
 
@@ -868,13 +859,15 @@ export default function InventoryPage() {
           </div>
 
           {/* Category filter tabs */}
-          <div className="flex items-center gap-1 px-3 py-2 border-b overflow-x-auto shrink-0 scrollbar-none">
+          <div ref={catListRef} className="relative flex items-center gap-1 px-3 py-2 border-b overflow-x-auto shrink-0 scrollbar-none">
+            <span ref={catPillRef} aria-hidden className="tab-pill bg-foreground [--pill-radius:9999px]" />
             <button
               onClick={() => setActiveCategory("all")}
+              aria-pressed={activeCategory === "all"}
               className={cn(
-                "shrink-0 px-2.5 py-1 rounded-full text-[13px] font-medium transition-colors",
+                "press-squash relative z-10 shrink-0 px-2.5 py-1 rounded-full text-[13px] font-medium transition-colors duration-200",
                 activeCategory === "all"
-                  ? "bg-foreground text-background"
+                  ? "text-background"
                   : "text-muted-foreground hover:bg-muted"
               )}
             >
@@ -884,10 +877,11 @@ export default function InventoryPage() {
               <button
                 key={cat.value}
                 onClick={() => setActiveCategory(cat.value)}
+                aria-pressed={activeCategory === cat.value}
                 className={cn(
-                  "shrink-0 px-2.5 py-1 rounded-full text-[13px] font-medium transition-colors",
+                  "press-squash relative z-10 shrink-0 px-2.5 py-1 rounded-full text-[13px] font-medium transition-colors duration-200",
                   activeCategory === cat.value
-                    ? "bg-foreground text-background"
+                    ? "text-background"
                     : "text-muted-foreground hover:bg-muted"
                 )}
               >
@@ -911,9 +905,16 @@ export default function InventoryPage() {
 
           {/* Table */}
           <div className="flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="flex items-center justify-center py-20 text-xs text-muted-foreground">
-                <Loader2 className="size-4 animate-spin mr-2" /> Loading…
+            {listPhase !== "content" ? (
+              <div className="divide-y" aria-busy="true">
+                {listPhase === "skeleton" && Array.from({ length: 9 }, (_, i) => (
+                  <div key={i} className="flex items-center gap-3 px-4 py-3">
+                    <Skeleton className="h-4 flex-1" style={{ maxWidth: `${45 + ((i * 23) % 40)}%` }} />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                    <Skeleton className="h-4 w-14" />
+                    <Skeleton className="h-4 w-12 hidden lg:block" />
+                  </div>
+                ))}
               </div>
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center px-6">
@@ -1117,12 +1118,19 @@ export default function InventoryPage() {
             </div>
           </div>
 
-          {loading ? (
-            <div className="flex items-center justify-center flex-1 text-xs text-muted-foreground">
-              <Loader2 className="size-4 animate-spin mr-2" /> Loading…
+          {listPhase !== "content" ? (
+            <div className="flex-1 p-4 space-y-3" aria-busy="true">
+              {listPhase === "skeleton" && Array.from({ length: 3 }, (_, i) => (
+                <div key={i} className="border rounded-xl p-4 space-y-3 bg-card">
+                  <div className="flex justify-between"><Skeleton className="h-4 w-36" /><Skeleton className="h-6 w-10" /></div>
+                  <Skeleton className="h-3.5 w-44" />
+                  <Skeleton className="h-1.5 w-full" />
+                  <div className="space-y-2 pt-2"><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-5/6" /><Skeleton className="h-3 w-4/6" /></div>
+                </div>
+              ))}
             </div>
           ) : (
-            <PortionsPanel recipes={recipes} />
+            <div className="handoff-in flex-1 flex flex-col overflow-hidden"><PortionsPanel recipes={recipes} /></div>
           )}
         </div>
       </div>

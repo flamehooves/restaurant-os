@@ -6,6 +6,7 @@ import { useOrg } from "@/contexts/org-context";
 import { getStaff, updateStaffRole, setStaffActive, getPendingInvitations, createInvitation, cancelInvitation } from "@/lib/crud";
 import { ROLE_LABELS, ROLE_COLORS } from "@/hooks/use-role";
 import { cn } from "@/lib/utils";
+import { SearchExpand } from "@/components/ui/search-expand";
 import { Search, UserPlus, X, Mail, Users, UserCheck, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -141,10 +142,7 @@ export default function StaffPage() {
 
         {/* Filters */}
         <div className="flex items-center gap-2">
-          <div className="relative flex-1 max-w-64">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            <Input placeholder="Search staff…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-sm" />
-          </div>
+          <SearchExpand value={search} onChange={setSearch} placeholder="Search staff…" collapsedWidth="11rem" expandedWidth="20rem" />
           <Select value={roleFilter} onValueChange={setRoleFilter}>
             <SelectTrigger className="w-44 h-8 text-xs">
               <SelectValue placeholder="All roles" />
