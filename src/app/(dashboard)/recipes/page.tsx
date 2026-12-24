@@ -858,10 +858,11 @@ function RecipeDetail({
                         )}
                         {ri.ingredients?.name ?? "Unknown"}
                       </td>
-                      <td className="px-3 py-2 text-right">{qty}</td>
+                      <td className="px-3 py-2 text-right">{Number(ri.quantity_per_portion)}</td>
                       <td className="px-3 py-2">{ri.unit}</td>
                       <td className="px-3 py-2 text-right">
-                        {stock} {ri.ingredients?.unit ?? ""}
+                        {/* Show stock in its own unit — `stock` is converted to g/ml for the maths only */}
+                        {rawStock} {stockUnit}
                       </td>
                       <td className="px-3 py-2 text-right font-medium">
                         {riPortions}
