@@ -129,7 +129,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
         )}
         <div className="flex flex-col leading-none min-w-0">
           <span className="text-sm font-semibold text-sidebar-foreground tracking-tight truncate">{orgName}</span>
-          <span className="text-[10px] text-muted-foreground capitalize">{ROLE_LABELS[role] ?? role}</span>
+          <span className="text-[12px] text-muted-foreground capitalize">{ROLE_LABELS[role] ?? role}</span>
         </div>
       </div>
 
@@ -175,7 +175,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
           if (!visible.length) return null;
           return (
             <div key={group.section} className="mb-4">
-              <p className="px-2 mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+              <p className="px-2 mb-1 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground/60">
                 {group.section}
               </p>
               {visible.map(item => {
@@ -196,7 +196,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
                     <Icon className="size-3.5 shrink-0" />
                     <span className="flex-1 text-xs">{item.label}</span>
                     {item.badge && (
-                      <span className="text-[10px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded">
+                      <span className="text-[12px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded">
                         {item.badge}
                       </span>
                     )}
@@ -211,12 +211,12 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
       {/* ── User info + "Powered by Restos" ── */}
       <div className="border-t border-sidebar-border p-2 space-y-1">
         <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-sidebar-accent transition-colors cursor-pointer">
-          <div className="size-6 rounded-full bg-foreground/10 flex items-center justify-center text-[10px] font-semibold text-foreground shrink-0">
+          <div className="size-6 rounded-full bg-foreground/10 flex items-center justify-center text-[12px] font-semibold text-foreground shrink-0">
             {initials}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-sidebar-foreground truncate">{staffName}</p>
-            <p className={cn("text-[10px] px-1 py-px rounded-sm inline-block", ROLE_COLORS[role])}>
+            <p className={cn("text-[12px] px-1 py-px rounded-sm inline-block", ROLE_COLORS[role])}>
               {ROLE_LABELS[role] ?? role}
             </p>
           </div>
@@ -225,7 +225,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
         {/* Powered by Restos */}
         <div className="flex items-center justify-center gap-1.5 py-1.5">
           <UtensilsCrossed className="size-2.5 text-muted-foreground/40" />
-          <span className="text-[10px] text-muted-foreground/40 font-medium tracking-wide">Powered by Restos</span>
+          <span className="text-[12px] text-muted-foreground/40 font-medium tracking-wide">Powered by Restos</span>
         </div>
       </div>
     </aside>

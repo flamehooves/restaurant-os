@@ -305,7 +305,7 @@ function TablesTab({ outletId }: { outletId: string }) {
               <span className="text-xs text-muted-foreground">{s.label}</span>
             </div>
             <div className={cn("text-2xl font-bold", s.color ?? "text-foreground")}>{s.value}</div>
-            {s.sub && <p className="text-[10px] text-muted-foreground mt-1">{s.sub}</p>}
+            {s.sub && <p className="text-[12px] text-muted-foreground mt-1">{s.sub}</p>}
           </div>
         ))}
       </div>
@@ -733,7 +733,7 @@ function WastageTab({ outletId, orgId, staffId, staffName }: {
                   <div key={name} className="flex items-center justify-between px-5 py-3">
                     <div>
                       <p className="text-xs font-medium">{name}</p>
-                      <p className="text-[10px] text-muted-foreground">{stats.count} event{stats.count !== 1 ? "s" : ""}</p>
+                      <p className="text-[12px] text-muted-foreground">{stats.count} event{stats.count !== 1 ? "s" : ""}</p>
                     </div>
                     <span className="text-xs font-semibold text-red-600 dark:text-red-400 tabular-nums">
                       ₹{stats.cost.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
@@ -754,7 +754,7 @@ function WastageTab({ outletId, orgId, staffId, staffName }: {
                   <p className="text-xs text-muted-foreground px-5 py-4">No data</p>
                 ) : reasonChart.map(r => (
                   <div key={r.reason} className="flex items-center justify-between px-5 py-3">
-                    <span className={cn("text-[10px] font-medium px-2 py-0.5 rounded-full", REASON_COLORS[
+                    <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full", REASON_COLORS[
                       WASTE_REASONS.find(x => x.label === r.reason)?.value ?? "other"
                     ])}>
                       {r.reason}
@@ -815,13 +815,13 @@ function WastageTab({ outletId, orgId, staffId, staffName }: {
                       </td>
                       <td className="px-5 py-3">
                         <p className="text-xs font-medium">{log.item_name}</p>
-                        {log.notes && <p className="text-[10px] text-muted-foreground mt-0.5 max-w-[160px] truncate">{log.notes}</p>}
+                        {log.notes && <p className="text-[12px] text-muted-foreground mt-0.5 max-w-[160px] truncate">{log.notes}</p>}
                       </td>
                       <td className="px-5 py-3 text-xs tabular-nums whitespace-nowrap">
                         {log.quantity} {log.unit}
                       </td>
                       <td className="px-5 py-3">
-                        <span className={cn("text-[10px] font-medium px-2 py-0.5 rounded-full", REASON_COLORS[log.reason])}>
+                        <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full", REASON_COLORS[log.reason])}>
                           {WASTE_REASONS.find(r => r.value === log.reason)?.label ?? log.reason}
                         </span>
                       </td>

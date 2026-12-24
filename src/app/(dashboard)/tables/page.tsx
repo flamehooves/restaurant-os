@@ -87,13 +87,13 @@ function QRCard({
         <p className="text-xs text-muted-foreground mt-0.5">{entry.section} · {entry.capacity} seats</p>
       </div>
 
-      <p className="text-[11px] text-muted-foreground text-center leading-tight max-w-[140px]">
+      <p className="text-[13px] text-muted-foreground text-center leading-tight max-w-[140px]">
         Scan to view menu &amp; place your order
       </p>
 
       <button
         onClick={() => downloadSVG(entry.id, entry.label)}
-        className="print:hidden flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+        className="print:hidden flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors"
       >
         <Download className="size-3" /> Download SVG
       </button>
@@ -203,7 +203,7 @@ function FloorCard({ entry, onMarkFree }: { entry: TableEntry; onMarkFree: (id: 
           <p className="text-xs text-muted-foreground">{entry.section} · {entry.capacity} seats</p>
         </div>
         <span className={cn(
-          "text-[10px] font-semibold px-2 py-0.5 rounded-full",
+          "text-[12px] font-semibold px-2 py-0.5 rounded-full",
           isOccupied
             ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
             : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400"
@@ -331,7 +331,7 @@ export default function TablesPage() {
           >
             <LayoutGrid className="size-3" /> Floor Status
             {occupiedCount > 0 && (
-              <span className="size-4 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
+              <span className="size-4 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center">
                 {occupiedCount}
               </span>
             )}
@@ -358,7 +358,7 @@ export default function TablesPage() {
                   placeholder="https://yourapp.com"
                 />
               </div>
-              <p className="text-[11px] text-muted-foreground shrink-0">
+              <p className="text-[13px] text-muted-foreground shrink-0">
                 Encodes as: <span className="font-mono">{baseUrl}/order/T1</span>
               </p>
             </div>

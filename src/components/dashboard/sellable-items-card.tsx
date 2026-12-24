@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { portionsFromStock, type PortionIngredient } from "@/lib/portions";
 import { cn } from "@/lib/utils";
-import { ArrowUpDown, Check, UtensilsCrossed, Info } from "lucide-react";
+import { ArrowUpDown, Check, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 type SortKey = "most_sold" | "least_sold" | "most_remaining" | "least_remaining" | "name";
 type Period = "today" | "7d" | "30d";
@@ -51,6 +49,7 @@ export function SellableItemsCard({ orgId, outletId }: { orgId: string | null; o
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState<SortKey>("least_remaining");
   const [period, setPeriod] = useState<Period>("today");
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     if (!orgId || !outletId) return;
@@ -129,98 +128,80 @@ export function SellableItemsCard({ orgId, outletId }: { orgId: string | null; o
   const withRecipe = rows.filter(r => r.canMake !== null);
   const outCount = withRecipe.filter(r => r.canMake === 0).length;
   const lowCount = withRecipe.filter(r => r.canMake !== null && r.canMake > 0 && r.canMake <= 5).length;
+  const visible = showAll ? sorted : sorted.slice(0, 5);
+  const periodLabel = PERIODS.find(p => p.key === period)?.label;
 
   return (
-    <div className="border rounded-xl bg-card overflow-hidden flex flex-col">
-      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b">
+    <div className="border rounded-xl bg-card overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b">
         <div className="flex items-center gap-2 min-w-0">
-          <UtensilsCrossed className="size-4 text-muted-foreground shrink-0" />
-          <h3 className="text-sm font-semibold truncate">Items Left to Sell</h3>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Info className="size-3.5 text-muted-foreground/60 shrink-0" />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-64 text-xs">
-                &quot;Can make&quot; is worked out from current ingredient stock and each dish&apos;s recipe.
-                Dishes without a linked recipe show &quot;No recipe&quot;.
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex rounded-md border p-0.5">
-            {PERIODS.map(p => (
-              <button
-                key={p.key}
-                onClick={() => setPeriod(p.key)}
-                className={cn(
-                  "px-2 h-6 text-[11px] rounded-sm transition-colors",
-                  period === p.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
+          <UtensilsCrossed className="size-3.5 text-muted-foreground shrink-0" />
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold leading-tight">Items Left to Sell</h3>
+            {!loading && withRecipe.length > 0 && (
+              <p className="text-[12px] text-muted-foreground">
+                <span className="text-red-600 dark:text-red-400">{outCount} out</span>
+                {" · "}
+                <span className="text-amber-600 dark:text-amber-400">{lowCount} low</span>
+                {" · sold "}{periodLabel?.toLowerCase()}
+              </p>
+            )}
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" aria-label="Sort items">
-                <ArrowUpDown className="size-3" />
-                {SORTS.find(s => s.key === sort)?.label}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel className="text-xs">Sort by</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {SORTS.map(s => (
-                <DropdownMenuItem key={s.key} className="text-xs" onSelect={() => setSort(s.key)}>
-                  <Check className={cn("size-3 mr-2", sort === s.key ? "opacity-100" : "opacity-0")} />
-                  {s.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="size-7 p-0 shrink-0" aria-label="Sort and filter items">
+              <ArrowUpDown className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuLabel className="text-xs">Sort by</DropdownMenuLabel>
+            {SORTS.map(s => (
+              <DropdownMenuItem key={s.key} className="text-xs" onSelect={() => setSort(s.key)}>
+                <Check className={cn("size-3 mr-2", sort === s.key ? "opacity-100" : "opacity-0")} />
+                {s.label}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs">Sold in</DropdownMenuLabel>
+            {PERIODS.map(p => (
+              <DropdownMenuItem key={p.key} className="text-xs" onSelect={() => setPeriod(p.key)}>
+                <Check className={cn("size-3 mr-2", period === p.key ? "opacity-100" : "opacity-0")} />
+                {p.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      {!loading && withRecipe.length > 0 && (
-        <div className="flex gap-4 px-5 py-2.5 border-b bg-muted/30 text-[11px]">
-          <span className="text-red-600 dark:text-red-400 font-medium">{outCount} can&apos;t be made</span>
-          <span className="text-amber-600 dark:text-amber-400 font-medium">{lowCount} running low (≤5)</span>
-          <span className="text-muted-foreground">{rows.length - withRecipe.length} without recipe</span>
-        </div>
-      )}
-
-      <div className="grid grid-cols-[1fr_auto_auto] gap-x-6 px-5 py-2 text-[10px] uppercase tracking-wider text-muted-foreground border-b">
-        <span>Item</span>
-        <span className="text-right w-12">Sold</span>
-        <span className="text-right w-20">Can make</span>
+      <div className="flex justify-end gap-3 px-4 pt-2 pb-1 text-[11px] uppercase tracking-wider text-muted-foreground">
+        <span className="w-8 text-right">Sold</span>
+        <span className="w-10 text-right">Left</span>
       </div>
 
-      <div className="max-h-96 overflow-y-auto divide-y">
+      <div className={cn("divide-y", showAll && "max-h-64 overflow-y-auto")}>
         {loading ? (
-          <div className="py-10 text-center text-xs text-muted-foreground">Loading items…</div>
-        ) : sorted.length === 0 ? (
-          <div className="py-10 text-center text-xs text-muted-foreground">No menu items yet.</div>
-        ) : sorted.map(r => (
-          <div key={r.id} className="grid grid-cols-[1fr_auto_auto] gap-x-6 items-center px-5 py-2.5">
-            <div className="min-w-0">
-              <p className="text-xs font-medium truncate">{r.name}</p>
-              {r.limitedBy && r.canMake !== null && r.canMake <= 5 && (
-                <p className="text-[10px] text-muted-foreground truncate">Limited by {r.limitedBy}</p>
-              )}
-            </div>
-            <span className="text-xs tabular-nums text-right w-12">{r.sold}</span>
-            <span className="text-right w-20">
+          <div className="py-6 text-center text-xs text-muted-foreground">Loading…</div>
+        ) : visible.length === 0 ? (
+          <div className="py-6 text-center text-xs text-muted-foreground">No menu items yet.</div>
+        ) : visible.map(r => (
+          <div key={r.id} className="flex items-center gap-3 px-4 py-1.5">
+            <p
+              className="text-xs truncate flex-1 min-w-0"
+              title={r.limitedBy && r.canMake !== null && r.canMake <= 5 ? `Limited by ${r.limitedBy}` : undefined}
+            >
+              {r.name}
+            </p>
+            <span className="text-xs tabular-nums text-muted-foreground w-8 text-right">{r.sold}</span>
+            <span className="w-10 text-right">
               {r.canMake === null ? (
-                <Link href="/recipes" className="text-[10px] text-muted-foreground/70 hover:underline">No recipe</Link>
+                <span className="text-[12px] text-muted-foreground/60" title="No recipe linked">—</span>
               ) : (
                 <span className={cn(
-                  "inline-block min-w-8 text-center text-xs font-semibold tabular-nums px-1.5 py-0.5 rounded-md",
-                  r.canMake === 0 ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" :
-                  r.canMake <= 5 ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" :
-                  "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                  "text-xs font-semibold tabular-nums",
+                  r.canMake === 0 ? "text-red-600 dark:text-red-400" :
+                  r.canMake <= 5 ? "text-amber-600 dark:text-amber-400" :
+                  "text-emerald-600 dark:text-emerald-400"
                 )}>
                   {r.canMake === 0 ? "Out" : r.canMake}
                 </span>
@@ -229,6 +210,15 @@ export function SellableItemsCard({ orgId, outletId }: { orgId: string | null; o
           </div>
         ))}
       </div>
+
+      {!loading && sorted.length > 5 && (
+        <button
+          onClick={() => setShowAll(v => !v)}
+          className="w-full border-t px-4 py-2 text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+        >
+          {showAll ? "Show less" : `Show all ${sorted.length}`}
+        </button>
+      )}
     </div>
   );
 }

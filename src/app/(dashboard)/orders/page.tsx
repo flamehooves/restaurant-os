@@ -145,8 +145,8 @@ function TimelineStep({
       </div>
       <div className="pb-5 min-w-0">
         <p className={cn("text-xs font-medium", done ? "text-foreground" : "text-muted-foreground")}>{label}</p>
-        {time && <p className="text-[10px] text-muted-foreground mt-0.5">{format(new Date(time), "h:mm:ss a")}</p>}
-        {!time && !done && <p className="text-[10px] text-muted-foreground/50 mt-0.5">Pending…</p>}
+        {time && <p className="text-[12px] text-muted-foreground mt-0.5">{format(new Date(time), "h:mm:ss a")}</p>}
+        {!time && !done && <p className="text-[12px] text-muted-foreground/50 mt-0.5">Pending…</p>}
       </div>
     </div>
   );
@@ -169,10 +169,10 @@ function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) 
           <div>
             <div className="flex items-center gap-2">
               <span className="text-base font-bold">{order.order_number}</span>
-              <span className={cn("flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full", typeConf.color)}>
+              <span className={cn("flex items-center gap-1 text-[12px] font-semibold px-2 py-0.5 rounded-full", typeConf.color)}>
                 <TypeIcon className="size-2.5" />{typeConf.label}
               </span>
-              <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+              <span className={cn("text-[12px] font-medium px-1.5 py-0.5 rounded-full",
                 order.source === "qr"
                   ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
                   : "bg-muted text-muted-foreground"
@@ -193,22 +193,22 @@ function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) 
             <div className="border rounded-xl p-3.5 bg-background">
               <div className="flex items-center gap-1.5 mb-1.5">
                 <Clock className="size-3 text-muted-foreground" />
-                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Kitchen time</span>
+                <span className="text-[12px] text-muted-foreground font-medium uppercase tracking-wide">Kitchen time</span>
               </div>
               <p className={cn("text-xl font-bold tabular-nums", kitchenColor(kTime))}>
                 {kTime !== null ? fmtMins(kTime) : "—"}
               </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">Order placed → Served</p>
+              <p className="text-[12px] text-muted-foreground mt-0.5">Order placed → Served</p>
             </div>
             <div className="border rounded-xl p-3.5 bg-background">
               <div className="flex items-center gap-1.5 mb-1.5">
                 <Timer className="size-3 text-muted-foreground" />
-                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Table time</span>
+                <span className="text-[12px] text-muted-foreground font-medium uppercase tracking-wide">Table time</span>
               </div>
               <p className={cn("text-xl font-bold tabular-nums", tableColor(tTime))}>
                 {tTime !== null ? fmtMins(tTime) : order.type !== "dine_in" ? "N/A" : "—"}
               </p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">Seated → Table freed</p>
+              <p className="text-[12px] text-muted-foreground mt-0.5">Seated → Table freed</p>
             </div>
           </div>
 
@@ -232,7 +232,7 @@ function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) 
             <div className="space-y-2">
               {order.order_items.map(item => (
                 <div key={item.id} className="flex items-center gap-3">
-                  <span className="size-6 rounded-full bg-muted text-muted-foreground text-[10px] font-bold flex items-center justify-center shrink-0">
+                  <span className="size-6 rounded-full bg-muted text-muted-foreground text-[12px] font-bold flex items-center justify-center shrink-0">
                     {item.quantity}
                   </span>
                   <span className="flex-1 text-sm">{item.name}</span>
@@ -276,7 +276,7 @@ function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) 
                 <div className="flex items-center gap-2 text-xs">
                   <CreditCard className="size-3 text-muted-foreground shrink-0" />
                   <span className="capitalize text-muted-foreground">{order.payment_method}</span>
-                  <span className={cn("ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded-full",
+                  <span className={cn("ml-auto text-[12px] font-semibold px-1.5 py-0.5 rounded-full",
                     order.payment_status === "paid"
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
                       : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
@@ -504,7 +504,7 @@ export default function OrdersPage() {
                 <span className="text-xs text-muted-foreground">{s.label}</span>
               </div>
               <div className={cn("text-2xl font-bold tabular-nums", s.color ?? "text-foreground")}>{s.value}</div>
-              {s.sub && <p className="text-[10px] text-muted-foreground mt-1">{s.sub}</p>}
+              {s.sub && <p className="text-[12px] text-muted-foreground mt-1">{s.sub}</p>}
             </div>
           ))}
         </div>
@@ -599,7 +599,7 @@ export default function OrdersPage() {
           ) : (
             <>
               {/* Table header */}
-              <div className="hidden md:grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto] gap-x-4 px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-b mb-1">
+              <div className="hidden md:grid grid-cols-[1fr_auto_auto_auto_auto_auto_auto] gap-x-4 px-4 py-2.5 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground border-b mb-1">
                 <span>Order</span>
                 <span className="w-20 text-center">Type</span>
                 <span className="w-24 text-right">Total</span>
@@ -628,7 +628,7 @@ export default function OrdersPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-sm font-bold">{order.order_number}</span>
-                            <span className={cn("flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full", typeConf.color)}>
+                            <span className={cn("flex items-center gap-0.5 text-[12px] font-semibold px-1.5 py-0.5 rounded-full", typeConf.color)}>
                               <TypeIcon className="size-2.5" />{typeConf.label}
                             </span>
                             {order.table_number && (
@@ -656,7 +656,7 @@ export default function OrdersPage() {
                           )}
                           <div className="flex items-center gap-1 ml-auto">
                             <div className={cn("size-1.5 rounded-full", statusConf.dot)} />
-                            <span className={cn("text-[10px]", statusConf.color)}>{statusConf.label}</span>
+                            <span className={cn("text-[12px]", statusConf.color)}>{statusConf.label}</span>
                           </div>
                         </div>
                       </div>
@@ -667,7 +667,7 @@ export default function OrdersPage() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-bold">{order.order_number}</span>
-                            <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            <span className={cn("text-[12px] font-medium px-1.5 py-0.5 rounded-full",
                               order.source === "qr"
                                 ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
                                 : "bg-muted text-muted-foreground"
@@ -678,7 +678,7 @@ export default function OrdersPage() {
                               <span className="text-xs text-muted-foreground">Table {order.table_number}</span>
                             )}
                           </div>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">
+                          <p className="text-[12px] text-muted-foreground mt-0.5">
                             {formatDate(order.created_at)}
                             {order.customer_name && ` · ${order.customer_name}`}
                           </p>
@@ -686,7 +686,7 @@ export default function OrdersPage() {
 
                         {/* Type */}
                         <div className="w-20 flex justify-center">
-                          <span className={cn("flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full", typeConf.color)}>
+                          <span className={cn("flex items-center gap-1 text-[12px] font-semibold px-2 py-0.5 rounded-full", typeConf.color)}>
                             <TypeIcon className="size-2.5" />{typeConf.label}
                           </span>
                         </div>
@@ -696,7 +696,7 @@ export default function OrdersPage() {
                           <p className="text-sm font-bold tabular-nums">₹{Number(order.total).toLocaleString("en-IN")}</p>
                           <div className="flex items-center justify-end gap-1 mt-0.5">
                             <div className={cn("size-1.5 rounded-full", statusConf.dot)} />
-                            <span className={cn("text-[10px]", statusConf.color)}>{statusConf.label}</span>
+                            <span className={cn("text-[12px]", statusConf.color)}>{statusConf.label}</span>
                           </div>
                         </div>
 
@@ -706,7 +706,7 @@ export default function OrdersPage() {
                             {kTime !== null ? fmtMins(kTime) : "—"}
                           </p>
                           {kTime !== null && (
-                            <p className="text-[10px] text-muted-foreground">kitchen</p>
+                            <p className="text-[12px] text-muted-foreground">kitchen</p>
                           )}
                         </div>
 
@@ -716,14 +716,14 @@ export default function OrdersPage() {
                             {tTime !== null ? fmtMins(tTime) : order.type !== "dine_in" ? "—" : "—"}
                           </p>
                           {tTime !== null && (
-                            <p className="text-[10px] text-muted-foreground">dine time</p>
+                            <p className="text-[12px] text-muted-foreground">dine time</p>
                           )}
                         </div>
 
                         {/* Payment */}
                         <div className="w-20 text-right">
                           <p className="text-xs font-medium capitalize">{order.payment_method ?? "—"}</p>
-                          <p className={cn("text-[10px]",
+                          <p className={cn("text-[12px]",
                             order.payment_status === "paid"
                               ? "text-emerald-600 dark:text-emerald-400"
                               : "text-amber-600 dark:text-amber-400"
@@ -747,7 +747,7 @@ export default function OrdersPage() {
                 </div>
               )}
 
-              <p className="text-center text-[10px] text-muted-foreground mt-4">
+              <p className="text-center text-[12px] text-muted-foreground mt-4">
                 Showing {filtered.length} order{filtered.length !== 1 ? "s" : ""}
               </p>
             </>

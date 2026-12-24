@@ -67,7 +67,7 @@ function Avatar({ name, size = "sm" }: { name: string; size?: "sm" | "md" }) {
   return (
     <div className={cn(
       "rounded-full bg-muted border flex items-center justify-center font-semibold shrink-0",
-      size === "sm" ? "size-8 text-[11px]" : "size-12 text-sm"
+      size === "sm" ? "size-8 text-[13px]" : "size-12 text-sm"
     )}>
       {initials}
     </div>
@@ -254,13 +254,13 @@ export default function CustomersPage() {
                                   <Avatar name={c.name} />
                                   <div>
                                     <p className="text-xs font-medium">{c.name}</p>
-                                    <p className="text-[10px] text-muted-foreground">{c.phone}</p>
+                                    <p className="text-[12px] text-muted-foreground">{c.phone}</p>
                                   </div>
                                 </div>
                               </td>
                               {!selected && <>
                                 <td className="px-4 py-3 hidden md:table-cell">
-                                  <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full", tier.bg, tier.color)}>
+                                  <span className={cn("text-[12px] font-semibold px-2 py-0.5 rounded-full", tier.bg, tier.color)}>
                                     {tier.icon} {tier.label}
                                   </span>
                                 </td>
@@ -444,16 +444,16 @@ function ReferralProgramTab({
                 <tr key={ev.id} className="hover:bg-muted/10">
                   <td className="px-4 py-3 text-xs font-medium">
                     {ev.referrer?.name ?? "—"}
-                    <p className="text-[10px] text-muted-foreground font-normal">{ev.referrer?.phone}</p>
+                    <p className="text-[12px] text-muted-foreground font-normal">{ev.referrer?.phone}</p>
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {ev.referred?.name ?? <span className="text-muted-foreground italic">Pending</span>}
-                    {ev.referred?.phone && <p className="text-[10px] text-muted-foreground">{ev.referred.phone}</p>}
+                    {ev.referred?.phone && <p className="text-[12px] text-muted-foreground">{ev.referred.phone}</p>}
                   </td>
                   <td className="px-4 py-3 text-xs font-mono hidden md:table-cell">{ev.referral_code}</td>
                   <td className="px-4 py-3">
                     <span className={cn(
-                      "text-[10px] font-semibold px-2 py-0.5 rounded-full",
+                      "text-[12px] font-semibold px-2 py-0.5 rounded-full",
                       ev.status === "completed" ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400" :
                       ev.status === "pending"   ? "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400" :
                                                   "bg-muted text-muted-foreground"
@@ -590,7 +590,7 @@ function LogReferralForm({
                 <Avatar name={referrer.name} />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium">{referrer.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{referrer.phone}</p>
+                  <p className="text-[12px] text-muted-foreground">{referrer.phone}</p>
                 </div>
                 <button onClick={() => { setReferrer(null); setReferrerSearch(""); }}
                   className="text-muted-foreground hover:text-foreground shrink-0">
@@ -614,7 +614,7 @@ function LogReferralForm({
                         <Avatar name={c.name} />
                         <div>
                           <p className="text-xs font-medium">{c.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{c.phone}</p>
+                          <p className="text-[12px] text-muted-foreground">{c.phone}</p>
                         </div>
                       </button>
                     ))}
@@ -650,7 +650,7 @@ function LogReferralForm({
               placeholder="9876543210"
               className="h-9 text-sm"
             />
-            <p className="text-[10px] text-muted-foreground">If this phone exists, no new customer will be created.</p>
+            <p className="text-[12px] text-muted-foreground">If this phone exists, no new customer will be created.</p>
           </div>
 
           <Separator />
@@ -769,7 +769,7 @@ function CustomerDetail({
           <Avatar name={c.name} size="md" />
           <div>
             <h2 className="text-sm font-semibold">{c.name}</h2>
-            <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full", tier.bg, tier.color)}>
+            <span className={cn("text-[12px] font-semibold px-2 py-0.5 rounded-full", tier.bg, tier.color)}>
               {tier.icon} {tier.label}
             </span>
           </div>
@@ -796,7 +796,7 @@ function CustomerDetail({
         ].map(s => (
           <div key={s.label} className="border rounded-xl p-3 bg-card text-center">
             <div className={cn("text-lg font-bold", s.color ?? "text-foreground")}>{s.value}</div>
-            <div className="text-[10px] text-muted-foreground mt-0.5">{s.label}</div>
+            <div className="text-[12px] text-muted-foreground mt-0.5">{s.label}</div>
           </div>
         ))}
       </div>
@@ -822,7 +822,7 @@ function CustomerDetail({
           </div>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[10px] text-muted-foreground mb-0.5">Code</p>
+              <p className="text-[12px] text-muted-foreground mb-0.5">Code</p>
               <div className="flex items-center gap-2">
                 <p className="text-sm font-mono font-bold">{c.referral_code}</p>
                 <button
@@ -835,7 +835,7 @@ function CustomerDetail({
               </div>
             </div>
             <div className="text-right">
-              <p className="text-[10px] text-muted-foreground mb-0.5">Referred</p>
+              <p className="text-[12px] text-muted-foreground mb-0.5">Referred</p>
               <p className="text-sm font-bold">{c.referral_count ?? 0}</p>
             </div>
           </div>
@@ -845,7 +845,7 @@ function CustomerDetail({
             <div>
               <button
                 onClick={() => setShowReferrals(v => !v)}
-                className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+                className="flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground transition-colors"
               >
                 {showReferrals ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
                 {showReferrals ? "Hide" : "Show"} referral history
@@ -853,12 +853,12 @@ function CustomerDetail({
               {showReferrals && (
                 <div className="mt-2 space-y-1">
                   {loadingReferrals ? (
-                    <p className="text-[10px] text-muted-foreground">Loading…</p>
+                    <p className="text-[12px] text-muted-foreground">Loading…</p>
                   ) : referralEvents.length === 0 ? (
-                    <p className="text-[10px] text-muted-foreground">No recorded referral events yet.</p>
+                    <p className="text-[12px] text-muted-foreground">No recorded referral events yet.</p>
                   ) : (
                     referralEvents.map(ev => (
-                      <div key={ev.id} className="flex items-center justify-between text-[10px] py-1 border-t">
+                      <div key={ev.id} className="flex items-center justify-between text-[12px] py-1 border-t">
                         <span className="text-muted-foreground">
                           {ev.referred?.name ?? "Unknown"} · {ev.referred?.phone}
                         </span>

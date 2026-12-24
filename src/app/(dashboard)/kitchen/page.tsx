@@ -64,7 +64,7 @@ function OrderCard({
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-bold">{order.table_name}</span>
-            <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+            <span className={cn("text-[12px] font-medium px-1.5 py-0.5 rounded-full",
               order.source === "qr"
                 ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
                 : "bg-muted text-muted-foreground"
@@ -74,14 +74,14 @@ function OrderCard({
                 : <><Monitor className="size-2.5 inline mr-0.5" />POS</>}
             </span>
             {order.priority === "rush" && (
-              <span className="text-[10px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full">RUSH</span>
+              <span className="text-[12px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full">RUSH</span>
             )}
           </div>
-          <p className="text-[10px] text-muted-foreground mt-0.5">
+          <p className="text-[12px] text-muted-foreground mt-0.5">
             {order.order_number}{order.customer_name ? ` · ${order.customer_name}` : ""}
           </p>
         </div>
-        <div className={cn("flex items-center gap-1 text-[10px] font-mono shrink-0",
+        <div className={cn("flex items-center gap-1 text-[12px] font-mono shrink-0",
           isLate && order.status !== "ready" ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"
         )}>
           {isLate && order.status !== "ready" && <AlertTriangle className="size-2.5" />}
@@ -92,7 +92,7 @@ function OrderCard({
 
       {totalItems > 0 && order.status !== "ready" && (
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+          <div className="flex items-center justify-between text-[12px] text-muted-foreground">
             <span>Items ready</span>
             <span className="font-mono">{readyCount}/{totalItems}</span>
           </div>
@@ -120,7 +120,7 @@ function OrderCard({
               onClick={() => { if (canToggle && !busy) onToggleItem(order, item, !item.is_ready); }}
             >
               <span className={cn(
-                "size-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0",
+                "size-5 rounded-full text-[12px] font-bold flex items-center justify-center shrink-0",
                 done ? "bg-emerald-500 text-white" : "bg-foreground/10 text-foreground"
               )}>
                 {item.quantity}
@@ -129,8 +129,8 @@ function OrderCard({
                 <p className={cn("text-xs font-medium leading-tight", done && "line-through text-muted-foreground")}>
                   {item.name}
                 </p>
-                {item.variant && <p className="text-[10px] text-muted-foreground">{item.variant}</p>}
-                {item.notes && <p className="text-[10px] text-amber-600 italic">{item.notes}</p>}
+                {item.variant && <p className="text-[12px] text-muted-foreground">{item.variant}</p>}
+                {item.notes && <p className="text-[12px] text-amber-600 italic">{item.notes}</p>}
               </div>
               {canToggle && (
                 <Switch
@@ -444,7 +444,7 @@ export default function KitchenPage() {
           ].map(s => (
             <div key={s.label} className="border rounded-xl p-3 bg-card text-center">
               <div className={cn("text-2xl font-bold", s.color)}>{s.value}</div>
-              <div className="text-[10px] text-muted-foreground mt-0.5">{s.label}</div>
+              <div className="text-[12px] text-muted-foreground mt-0.5">{s.label}</div>
             </div>
           ))}
         </div>
@@ -457,7 +457,7 @@ export default function KitchenPage() {
                 <div className="flex items-center gap-2 mb-3">
                   <h3 className={cn("text-xs font-semibold uppercase tracking-widest", col.color)}>{col.label}</h3>
                   {colOrders.length > 0 && (
-                    <span className="size-4 rounded-full bg-foreground/10 text-foreground text-[10px] font-bold flex items-center justify-center">
+                    <span className="size-4 rounded-full bg-foreground/10 text-foreground text-[12px] font-bold flex items-center justify-center">
                       {colOrders.length}
                     </span>
                   )}

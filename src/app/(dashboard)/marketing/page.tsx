@@ -138,7 +138,7 @@ function fmtDate(d: string | null) {
 function TypeBadge({ type }: { type: string }) {
   const cfg = TYPE_CONFIG[type] ?? TYPE_CONFIG.promo_code;
   return (
-    <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap", cfg.bg, cfg.color)}>
+    <span className={cn("text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap", cfg.bg, cfg.color)}>
       {cfg.label}
     </span>
   );
@@ -147,7 +147,7 @@ function TypeBadge({ type }: { type: string }) {
 function StatusBadge({ status }: { status: string }) {
   const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.draft;
   return (
-    <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap", cfg.bg, cfg.color)}>
+    <span className={cn("text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap", cfg.bg, cfg.color)}>
       {cfg.label}
     </span>
   );
@@ -276,7 +276,7 @@ function CampaignPanel({ onClose, onSaved, editing }: PanelProps) {
                       {t === "promo_code" && <Tag className="size-4" />}
                       {t === "day_wise" && <Calendar className="size-4" />}
                       {t === "influencer" && <Users2 className="size-4" />}
-                      <span className="text-[10px] font-medium leading-tight">{cfg.label}</span>
+                      <span className="text-[12px] font-medium leading-tight">{cfg.label}</span>
                     </button>
                   );
                 })}
@@ -720,10 +720,10 @@ function CampaignRow({
       <td className="px-4 py-3 max-w-[200px]">
         <p className="text-xs font-semibold truncate">{c.name}</p>
         {c.type === "influencer" && c.influencer_name && (
-          <p className="text-[10px] text-muted-foreground truncate">{c.influencer_name}</p>
+          <p className="text-[12px] text-muted-foreground truncate">{c.influencer_name}</p>
         )}
         {c.description && (
-          <p className="text-[10px] text-muted-foreground truncate hidden sm:block">{c.description}</p>
+          <p className="text-[12px] text-muted-foreground truncate hidden sm:block">{c.description}</p>
         )}
       </td>
 
@@ -745,7 +745,7 @@ function CampaignRow({
               <span
                 key={d}
                 className={cn(
-                  "text-[9px] font-medium px-1 py-0.5 rounded",
+                  "text-[11px] font-medium px-1 py-0.5 rounded",
                   (c.days_of_week ?? []).includes(i)
                     ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400"
                     : "bg-muted text-muted-foreground/40"
@@ -771,7 +771,7 @@ function CampaignRow({
       <td className="px-4 py-3 hidden md:table-cell">
         <span className="text-xs font-medium">{fmtDiscount(c)}</span>
         {c.min_order_value > 0 && (
-          <p className="text-[10px] text-muted-foreground">min ₹{c.min_order_value}</p>
+          <p className="text-[12px] text-muted-foreground">min ₹{c.min_order_value}</p>
         )}
       </td>
 
@@ -785,7 +785,7 @@ function CampaignRow({
 
       {/* Dates */}
       <td className="px-4 py-3 hidden xl:table-cell">
-        <p className="text-[10px] text-muted-foreground whitespace-nowrap">
+        <p className="text-[12px] text-muted-foreground whitespace-nowrap">
           {fmtDate(c.start_date)} → {fmtDate(c.end_date)}
         </p>
       </td>

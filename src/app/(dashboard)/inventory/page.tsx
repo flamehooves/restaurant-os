@@ -147,7 +147,7 @@ function ExpiryBadge({ expiry_date }: { expiry_date: string | null }) {
   const label = status === "expired" ? "Expired" : `Exp. ${diffDays}d`;
   return (
     <span className={cn(
-      "inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold mt-0.5",
+      "inline-block px-1.5 py-0.5 rounded text-[11px] font-semibold mt-0.5",
       status === "expired" && "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
       status === "critical" && "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
       status === "soon" && "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
@@ -232,7 +232,7 @@ function StockPopover({
           <X className="size-3" />
         </button>
       </div>
-      <div className="text-[11px] text-muted-foreground">
+      <div className="text-[13px] text-muted-foreground">
         Current: {ingredient.current_stock} {ingredient.unit}
       </div>
       <Input
@@ -245,7 +245,7 @@ function StockPopover({
         className="h-8 text-sm"
       />
       {delta !== "" && !isNaN(parseFloat(delta)) && (
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-[13px] text-muted-foreground">
           New stock: <span className="font-medium text-foreground">{Math.max(0, newStock)} {ingredient.unit}</span>
         </div>
       )}
@@ -480,7 +480,7 @@ function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
               <div>
                 <p className="text-sm font-semibold">{recipe.name}</p>
                 {recipe.menu_items?.name && recipe.menu_items.name !== recipe.name && (
-                  <p className="text-[11px] text-muted-foreground">{recipe.menu_items.name}</p>
+                  <p className="text-[13px] text-muted-foreground">{recipe.menu_items.name}</p>
                 )}
               </div>
               <div className={cn("text-xl font-bold tabular-nums", portionColor)}>
@@ -506,7 +506,7 @@ function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
 
             {/* Limiting ingredient */}
             {limiting?.ingredients && (
-              <div className="text-[11px] space-y-1">
+              <div className="text-[13px] space-y-1">
                 <div className="flex items-center gap-1 text-muted-foreground">
                   <TrendingDown className="size-3 shrink-0" />
                   <span>Bottleneck: <span className="font-medium text-foreground">{limiting.ingredients.name}</span></span>
@@ -529,7 +529,7 @@ function PortionsPanel({ recipes }: { recipes: RecipeWithIngredients[] }) {
                     ? Math.floor(toBaseUnit(ing.current_stock, ing.unit) / toBaseUnit(ri.quantity_per_portion, ri.unit))
                     : Infinity;
                   return (
-                    <div key={ri.id} className="flex items-center justify-between text-[11px]">
+                    <div key={ri.id} className="flex items-center justify-between text-[13px]">
                       <span className="text-muted-foreground">
                         {ri.quantity_per_portion}{ri.unit} {ing.name}
                       </span>
@@ -759,7 +759,7 @@ export default function InventoryPage() {
                 <div className={cn("text-base font-bold tabular-nums", s.color)}>
                   {s.value}
                 </div>
-                <div className="text-[10px] text-muted-foreground mt-0.5">{s.label}</div>
+                <div className="text-[12px] text-muted-foreground mt-0.5">{s.label}</div>
               </div>
             ))}
           </div>
@@ -769,7 +769,7 @@ export default function InventoryPage() {
             <button
               onClick={() => setActiveCategory("all")}
               className={cn(
-                "shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors",
+                "shrink-0 px-2.5 py-1 rounded-full text-[13px] font-medium transition-colors",
                 activeCategory === "all"
                   ? "bg-foreground text-background"
                   : "text-muted-foreground hover:bg-muted"
@@ -782,7 +782,7 @@ export default function InventoryPage() {
                 key={cat.value}
                 onClick={() => setActiveCategory(cat.value)}
                 className={cn(
-                  "shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors",
+                  "shrink-0 px-2.5 py-1 rounded-full text-[13px] font-medium transition-colors",
                   activeCategory === cat.value
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:bg-muted"
@@ -829,18 +829,18 @@ export default function InventoryPage() {
                 <thead className="sticky top-0 bg-background z-10">
                   <tr className="border-b">
                     <th
-                      className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground cursor-pointer hover:text-foreground"
+                      className="text-left px-3 py-2 text-[13px] font-medium text-muted-foreground cursor-pointer hover:text-foreground"
                       onClick={() => toggleSort("name")}
                     >
                       <span className="inline-flex items-center gap-0.5">
                         Name <SortIcon field="name" />
                       </span>
                     </th>
-                    <th className="text-left px-2 py-2 text-[11px] font-medium text-muted-foreground">
+                    <th className="text-left px-2 py-2 text-[13px] font-medium text-muted-foreground">
                       Cat.
                     </th>
                     <th
-                      className="text-right px-2 py-2 text-[11px] font-medium text-muted-foreground cursor-pointer hover:text-foreground"
+                      className="text-right px-2 py-2 text-[13px] font-medium text-muted-foreground cursor-pointer hover:text-foreground"
                       onClick={() => toggleSort("stock")}
                     >
                       <span className="inline-flex items-center gap-0.5 justify-end">
@@ -848,7 +848,7 @@ export default function InventoryPage() {
                       </span>
                     </th>
                     <th
-                      className="text-right px-2 py-2 text-[11px] font-medium text-muted-foreground cursor-pointer hover:text-foreground hidden lg:table-cell"
+                      className="text-right px-2 py-2 text-[13px] font-medium text-muted-foreground cursor-pointer hover:text-foreground hidden lg:table-cell"
                       onClick={() => toggleSort("cost")}
                     >
                       <span className="inline-flex items-center gap-0.5 justify-end">
@@ -876,7 +876,7 @@ export default function InventoryPage() {
                         <td className="px-3 py-2.5">
                           <div className="text-xs font-medium leading-tight">{ing.name}</div>
                           {ing.supplier && (
-                            <div className="text-[10px] text-muted-foreground">{ing.supplier}</div>
+                            <div className="text-[12px] text-muted-foreground">{ing.supplier}</div>
                           )}
                           <ExpiryBadge expiry_date={ing.expiry_date} />
                         </td>
@@ -885,7 +885,7 @@ export default function InventoryPage() {
                         <td className="px-2 py-2.5">
                           <span
                             className={cn(
-                              "inline-block px-1.5 py-0.5 rounded-md text-[9px] font-semibold whitespace-nowrap",
+                              "inline-block px-1.5 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap",
                               catMeta.color
                             )}
                           >
@@ -909,7 +909,7 @@ export default function InventoryPage() {
                               )}
                             >
                               {ing.current_stock}
-                              <span className="text-[9px] font-normal text-muted-foreground ml-0.5">
+                              <span className="text-[11px] font-normal text-muted-foreground ml-0.5">
                                 /{ing.min_stock}{ing.unit}
                               </span>
                             </button>
@@ -924,7 +924,7 @@ export default function InventoryPage() {
                         </td>
 
                         {/* Cost */}
-                        <td className="px-2 py-2.5 text-right text-[11px] tabular-nums text-muted-foreground hidden lg:table-cell">
+                        <td className="px-2 py-2.5 text-right text-[13px] tabular-nums text-muted-foreground hidden lg:table-cell">
                           ₹{ing.cost_per_unit.toFixed(2)}
                         </td>
 
@@ -964,7 +964,7 @@ export default function InventoryPage() {
           {selectedIng && (
             <div className="border-t shrink-0 max-h-36 overflow-y-auto bg-muted/20 p-3">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[11px] font-semibold">
+                <p className="text-[13px] font-semibold">
                   Used in {selectedIngRecipes.length} recipe{selectedIngRecipes.length !== 1 ? "s" : ""}
                 </p>
                 <button
@@ -975,7 +975,7 @@ export default function InventoryPage() {
                 </button>
               </div>
               {selectedIngRecipes.length === 0 ? (
-                <p className="text-[11px] text-muted-foreground">Not used in any active recipe.</p>
+                <p className="text-[13px] text-muted-foreground">Not used in any active recipe.</p>
               ) : (
                 <div className="space-y-1">
                   {selectedIngRecipes.map((r) => {
@@ -983,7 +983,7 @@ export default function InventoryPage() {
                       (x) => x.ingredient_id === selectedIng
                     );
                     return (
-                      <div key={r.id} className="flex items-center justify-between text-[11px]">
+                      <div key={r.id} className="flex items-center justify-between text-[13px]">
                         <span className="font-medium">{r.name}</span>
                         {ri && (
                           <span className="text-muted-foreground">
@@ -1006,7 +1006,7 @@ export default function InventoryPage() {
             <Sparkles className="size-4 text-violet-500" />
             <div>
               <h2 className="text-sm font-semibold">Portions Possible from Current Stock</h2>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {loading
                   ? "Loading recipes…"
                   : `${recipes.length} active recipe${recipes.length !== 1 ? "s" : ""}`}

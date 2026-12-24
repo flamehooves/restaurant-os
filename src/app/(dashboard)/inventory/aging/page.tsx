@@ -229,7 +229,7 @@ export default function AgingStockPage() {
                     >
                       <td className="px-5 py-3.5">
                         <p className="text-xs font-medium">{item.name}</p>
-                        {item.supplier && <p className="text-[10px] text-muted-foreground">{item.supplier}</p>}
+                        {item.supplier && <p className="text-[12px] text-muted-foreground">{item.supplier}</p>}
                       </td>
                       <td className="px-4 py-3.5 hidden md:table-cell">
                         <span className="text-xs capitalize text-muted-foreground">{item.category}</span>
@@ -246,7 +246,7 @@ export default function AgingStockPage() {
                         ₹{item.value.toFixed(2)}
                       </td>
                       <td className="px-4 py-3.5 hidden md:table-cell">
-                        <span className={cn("text-[10px]", daysSince > 14 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+                        <span className={cn("text-[12px]", daysSince > 14 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
                           {daysSince === 0 ? "Today" : `${daysSince}d ago`}
                         </span>
                       </td>
@@ -254,7 +254,7 @@ export default function AgingStockPage() {
                         <RiskMeter score={item.score} />
                       </td>
                       <td className="px-5 py-3.5 text-right hidden lg:table-cell">
-                        <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap", recCfg.color)}>
+                        <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap", recCfg.color)}>
                           <RecIcon className="size-2.5" />
                           {recCfg.label}
                         </span>
@@ -287,7 +287,7 @@ export default function AgingStockPage() {
                 { label: "Stock Value",     value: `₹${selectedEnriched.value.toFixed(2)}` },
               ].map(s => (
                 <div key={s.label}>
-                  <p className="text-[10px] text-muted-foreground mb-0.5">{s.label}</p>
+                  <p className="text-[12px] text-muted-foreground mb-0.5">{s.label}</p>
                   <p className="text-sm font-medium">{s.value}</p>
                 </div>
               ))}

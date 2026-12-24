@@ -373,7 +373,7 @@ export default function SuppliersPage() {
                 </div>
                 <div>
                   <div className={cn("text-xl font-bold", s.color)}>{s.value}</div>
-                  <div className="text-[10px] text-muted-foreground">{s.label}</div>
+                  <div className="text-[12px] text-muted-foreground">{s.label}</div>
                 </div>
               </div>
             );
@@ -417,7 +417,7 @@ export default function SuppliersPage() {
               <button
                 onClick={() => setCatFilter("all")}
                 className={cn(
-                  "px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors",
+                  "px-2 py-0.5 rounded-full text-[12px] font-medium transition-colors",
                   catFilter === "all" ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -428,7 +428,7 @@ export default function SuppliersPage() {
                   key={c.value}
                   onClick={() => setCatFilter(c.value)}
                   className={cn(
-                    "px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors",
+                    "px-2 py-0.5 rounded-full text-[12px] font-medium transition-colors",
                     catFilter === c.value ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -475,24 +475,24 @@ export default function SuppliersPage() {
                           <div className="flex items-center gap-1.5">
                             <p className="text-xs font-semibold truncate">{sup.name}</p>
                             {!sup.is_active && (
-                              <span className="text-[9px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded shrink-0">
+                              <span className="text-[11px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded shrink-0">
                                 Inactive
                               </span>
                             )}
                           </div>
                           {sup.contact_person && (
-                            <p className="text-[10px] text-muted-foreground truncate">{sup.contact_person}</p>
+                            <p className="text-[12px] text-muted-foreground truncate">{sup.contact_person}</p>
                           )}
                         </div>
                         <div className="flex flex-col items-end gap-1 shrink-0">
-                          <span className={cn("text-[9px] font-semibold px-1.5 py-0.5 rounded", catMeta.color)}>
+                          <span className={cn("text-[11px] font-semibold px-1.5 py-0.5 rounded", catMeta.color)}>
                             {catMeta.label}
                           </span>
                           <ChevronRight className={cn("size-3 text-muted-foreground transition-transform", isSelected && "rotate-90")} />
                         </div>
                       </div>
                       {sup.phone && (
-                        <p className="text-[10px] text-muted-foreground mt-1">{sup.phone}</p>
+                        <p className="text-[12px] text-muted-foreground mt-1">{sup.phone}</p>
                       )}
                     </button>
                   );
@@ -518,12 +518,12 @@ export default function SuppliersPage() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="text-sm font-bold">{selected.name}</h2>
-                      <span className={cn("text-[9px] font-semibold px-1.5 py-0.5 rounded", getCatMeta(selected.category).color)}>
+                      <span className={cn("text-[11px] font-semibold px-1.5 py-0.5 rounded", getCatMeta(selected.category).color)}>
                         {getCatMeta(selected.category).label}
                       </span>
                       {selected.is_active
-                        ? <span className="text-[9px] bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 px-1.5 py-0.5 rounded font-semibold">Active</span>
-                        : <span className="text-[9px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded font-semibold">Inactive</span>
+                        ? <span className="text-[11px] bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 px-1.5 py-0.5 rounded font-semibold">Active</span>
+                        : <span className="text-[11px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded font-semibold">Inactive</span>
                       }
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -572,7 +572,7 @@ export default function SuppliersPage() {
                             <Building2 className="size-3.5 text-muted-foreground" />
                           </div>
                           <div>
-                            <p className="text-[10px] text-muted-foreground">Contact Person</p>
+                            <p className="text-[12px] text-muted-foreground">Contact Person</p>
                             <p className="text-xs font-medium">{selected.contact_person}</p>
                           </div>
                         </div>
@@ -583,7 +583,7 @@ export default function SuppliersPage() {
                             <Phone className="size-3.5 text-muted-foreground" />
                           </div>
                           <div>
-                            <p className="text-[10px] text-muted-foreground">Phone</p>
+                            <p className="text-[12px] text-muted-foreground">Phone</p>
                             <a href={`tel:${selected.phone}`} className="text-xs font-medium hover:underline">{selected.phone}</a>
                           </div>
                         </div>
@@ -594,7 +594,7 @@ export default function SuppliersPage() {
                             <Mail className="size-3.5 text-muted-foreground" />
                           </div>
                           <div>
-                            <p className="text-[10px] text-muted-foreground">Email</p>
+                            <p className="text-[12px] text-muted-foreground">Email</p>
                             <a href={`mailto:${selected.email}`} className="text-xs font-medium hover:underline">{selected.email}</a>
                           </div>
                         </div>
@@ -605,7 +605,7 @@ export default function SuppliersPage() {
                             <MapPin className="size-3.5 text-muted-foreground" />
                           </div>
                           <div>
-                            <p className="text-[10px] text-muted-foreground">Address</p>
+                            <p className="text-[12px] text-muted-foreground">Address</p>
                             <p className="text-xs font-medium whitespace-pre-line">{selected.address}</p>
                           </div>
                         </div>
@@ -615,7 +615,7 @@ export default function SuppliersPage() {
                           <CreditCard className="size-3.5 text-muted-foreground" />
                         </div>
                         <div>
-                          <p className="text-[10px] text-muted-foreground">Payment Terms</p>
+                          <p className="text-[12px] text-muted-foreground">Payment Terms</p>
                           <p className="text-xs font-medium">{getPaymentLabel(selected.payment_terms)}</p>
                         </div>
                       </div>
@@ -623,7 +623,7 @@ export default function SuppliersPage() {
 
                     {selected.notes && (
                       <div className="mt-3 p-3 bg-muted/50 rounded-lg">
-                        <p className="text-[10px] text-muted-foreground mb-1">Notes</p>
+                        <p className="text-[12px] text-muted-foreground mb-1">Notes</p>
                         <p className="text-xs">{selected.notes}</p>
                       </div>
                     )}
@@ -642,7 +642,7 @@ export default function SuppliersPage() {
                         <p className="text-xs text-muted-foreground">
                           No ingredients linked to this supplier yet.
                         </p>
-                        <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+                        <p className="text-[12px] text-muted-foreground/60 mt-0.5">
                           Set the supplier name on ingredients in Inventory to link them here.
                         </p>
                       </div>

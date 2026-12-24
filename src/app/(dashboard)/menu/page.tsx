@@ -128,7 +128,7 @@ function ImagePicker({
           { key: "url",      icon: Link2,     label: "URL" },
         ] as const).map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={cn("flex-1 flex items-center justify-center gap-1 py-1 rounded-md text-[11px] font-medium transition-colors",
+            className={cn("flex-1 flex items-center justify-center gap-1 py-1 rounded-md text-[13px] font-medium transition-colors",
               tab === t.key ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
             )}>
             <t.icon className="size-3" />{t.label}
@@ -181,7 +181,7 @@ function ImagePicker({
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-muted-foreground text-center py-3">
+            <p className="text-[13px] text-muted-foreground text-center py-3">
               {UNSPLASH_KEY ? "Search for food photos above" : "Add NEXT_PUBLIC_UNSPLASH_ACCESS_KEY to .env.local to enable"}
             </p>
           )}
@@ -344,7 +344,7 @@ export default function MenuPage() {
                 activeCat === "all" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted")}
             >
               <span>All Items</span>
-              <span className={cn("text-[10px] tabular-nums", activeCat === "all" ? "text-background/70" : "")}>{items.length}</span>
+              <span className={cn("text-[12px] tabular-nums", activeCat === "all" ? "text-background/70" : "")}>{items.length}</span>
             </button>
             {categories.map(cat => (
               <button
@@ -354,7 +354,7 @@ export default function MenuPage() {
                   activeCat === cat.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted")}
               >
                 <span className="truncate">{cat.name}</span>
-                <span className={cn("text-[10px] tabular-nums shrink-0 ml-1", activeCat === cat.id ? "text-background/70" : "")}>
+                <span className={cn("text-[12px] tabular-nums shrink-0 ml-1", activeCat === cat.id ? "text-background/70" : "")}>
                   {items.filter(i => i.category_id === cat.id).length}
                 </span>
               </button>
@@ -433,10 +433,10 @@ export default function MenuPage() {
                                     <div className="text-xs font-medium flex items-center gap-1.5">
                                       {item.name}
                                       {item.is_popular && (
-                                        <span className="text-[9px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-px rounded-full font-semibold">Popular</span>
+                                        <span className="text-[11px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-px rounded-full font-semibold">Popular</span>
                                       )}
                                     </div>
-                                    <div className="text-[10px] text-muted-foreground line-clamp-1 max-w-56">{item.description}</div>
+                                    <div className="text-[12px] text-muted-foreground line-clamp-1 max-w-56">{item.description}</div>
                                   </div>
                                 </div>
                               </td>

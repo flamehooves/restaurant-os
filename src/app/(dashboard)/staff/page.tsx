@@ -30,7 +30,7 @@ interface Invite {
 function Avatar({ name }: { name: string }) {
   const initials = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
   return (
-    <div className="size-7 rounded-full bg-foreground/10 border flex items-center justify-center text-[10px] font-semibold shrink-0">
+    <div className="size-7 rounded-full bg-foreground/10 border flex items-center justify-center text-[12px] font-semibold shrink-0">
       {initials}
     </div>
   );
@@ -193,18 +193,18 @@ export default function StaffPage() {
                           <Avatar name={member.name} />
                           <div>
                             <p className="text-xs font-medium">{member.name} {isMe && <span className="text-muted-foreground">(you)</span>}</p>
-                            <p className="text-[10px] text-muted-foreground">{member.email ?? "—"}</p>
+                            <p className="text-[12px] text-muted-foreground">{member.email ?? "—"}</p>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3">
                         {isOwner && !isMe ? (
                           <select value={member.role} onChange={e => handleRoleChange(member.id, e.target.value)}
-                            className="text-[10px] bg-muted border-0 rounded px-1.5 py-1 outline-none cursor-pointer">
+                            className="text-[12px] bg-muted border-0 rounded px-1.5 py-1 outline-none cursor-pointer">
                             {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                           </select>
                         ) : (
-                          <span className={cn("text-[10px] font-medium px-2 py-0.5 rounded-full", ROLE_COLORS[member.role])}>
+                          <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full", ROLE_COLORS[member.role])}>
                             {ROLE_LABELS[member.role] ?? member.role}
                           </span>
                         )}
@@ -213,7 +213,7 @@ export default function StaffPage() {
                         {format(new Date(member.created_at), "MMM yyyy")}
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <span className={cn("inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full",
+                        <span className={cn("inline-flex items-center gap-1 text-[12px] font-medium px-2 py-0.5 rounded-full",
                           member.is_active
                             ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
                             : "bg-muted text-muted-foreground"
@@ -250,11 +250,11 @@ export default function StaffPage() {
                 <div key={inv.id} className="flex items-center gap-3 px-5 py-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium">{inv.email}</p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[12px] text-muted-foreground">
                       {ROLE_LABELS[inv.role] ?? inv.role} · Expires {format(new Date(inv.expires_at), "MMM d")}
                     </p>
                   </div>
-                  <span className="text-[10px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-0.5 rounded-full">Pending</span>
+                  <span className="text-[12px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-0.5 rounded-full">Pending</span>
                   {isOwner && (
                     <button onClick={() => handleCancelInvite(inv.id)} className="text-muted-foreground hover:text-destructive transition-colors">
                       <X className="size-3.5" />
@@ -293,7 +293,7 @@ export default function StaffPage() {
                   ))}
                 </select>
               </div>
-              <p className="text-[11px] text-muted-foreground bg-muted/50 rounded-lg p-3">
+              <p className="text-[13px] text-muted-foreground bg-muted/50 rounded-lg p-3">
                 The invited person signs up at <strong>/login</strong> with this exact email — they'll automatically join your organisation with the selected role.
               </p>
             </div>

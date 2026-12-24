@@ -271,7 +271,7 @@ export default function DashboardPage() {
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-medium">{order.order_number}</span>
                         {order.table_number && <span className="text-xs text-muted-foreground">· {order.table_number}</span>}
-                        <Badge variant={order.source === "qr" ? "secondary" : "outline"} className="text-[10px] h-4 px-1.5">
+                        <Badge variant={order.source === "qr" ? "secondary" : "outline"} className="text-[12px] h-4 px-1.5">
                           {order.source === "qr" ? "QR" : "POS"}
                         </Badge>
                       </div>
@@ -281,7 +281,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-xs font-semibold tabular-nums">₹{Number(order.total ?? 0).toLocaleString("en-IN")}</p>
-                      <p className={cn("text-[10px]",
+                      <p className={cn("text-[12px]",
                         order.status === "completed" ? "text-emerald-600 dark:text-emerald-400" :
                         order.status === "in_progress" ? "text-blue-600 dark:text-blue-400" :
                         "text-muted-foreground"
@@ -293,6 +293,7 @@ export default function DashboardPage() {
             )}
           </div>
 
+          <div className="space-y-6">
           {/* Quick links */}
           <div className="border rounded-xl p-5 bg-card">
             <h3 className="text-sm font-semibold mb-4">Quick Actions</h3>
@@ -313,7 +314,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium">{item.label}</p>
-                      <p className="text-[10px] text-muted-foreground">{item.sub}</p>
+                      <p className="text-[12px] text-muted-foreground">{item.sub}</p>
                     </div>
                     <ArrowRight className="size-3 text-muted-foreground shrink-0" />
                   </Link>
@@ -321,10 +322,11 @@ export default function DashboardPage() {
               })}
             </div>
           </div>
-        </div>
 
-        {/* Items left to sell — stock-based portions vs sales */}
-        <SellableItemsCard orgId={orgId} outletId={outletId} />
+          {/* Items left to sell — stock-based portions vs sales */}
+          <SellableItemsCard orgId={orgId} outletId={outletId} />
+          </div>
+        </div>
       </div>
     </div>
   );

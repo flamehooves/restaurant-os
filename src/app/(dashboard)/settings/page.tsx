@@ -141,13 +141,13 @@ function OrgSection() {
             ) : (
               <div className="flex flex-col items-center gap-1 text-muted-foreground/40">
                 <ImageIcon className="size-6" />
-                <span className="text-[10px]">No logo</span>
+                <span className="text-[12px]">No logo</span>
               </div>
             )}
           </div>
           <div className="flex-1 space-y-2">
             <p className="text-xs font-medium">Restaurant Logo</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               Shown in the sidebar and on receipts. PNG or JPG, max 2 MB.
             </p>
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border bg-background text-xs font-medium cursor-pointer hover:bg-muted transition-colors">
@@ -322,20 +322,20 @@ function TeamSection() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium truncate">{member.name} {isMe && <span className="text-muted-foreground">(you)</span>}</p>
-                  <p className="text-[10px] text-muted-foreground truncate">{member.email ?? "—"}</p>
+                  <p className="text-[12px] text-muted-foreground truncate">{member.email ?? "—"}</p>
                 </div>
                 {isOwner && !isMe ? (
                   <select
                     value={member.role}
                     onChange={e => changeRole(member.id, e.target.value)}
-                    className="text-[10px] bg-muted border-0 rounded px-1.5 py-1 outline-none cursor-pointer"
+                    className="text-[12px] bg-muted border-0 rounded px-1.5 py-1 outline-none cursor-pointer"
                   >
                     {ROLES.map(r => (
                       <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                     ))}
                   </select>
                 ) : (
-                  <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-medium", ROLE_COLORS[member.role])}>
+                  <span className={cn("text-[12px] px-1.5 py-0.5 rounded-full font-medium", ROLE_COLORS[member.role])}>
                     {ROLE_LABELS[member.role] ?? member.role}
                   </span>
                 )}
@@ -386,7 +386,7 @@ function TeamSection() {
                 ))}
               </select>
             </div>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
               The invited person signs up at <span className="font-mono">/login</span> with this email — they'll automatically join your organisation.
             </p>
             <Button size="sm" className="h-8 gap-1.5" onClick={invite} disabled={inviting || !inviteEmail.trim()}>
@@ -406,11 +406,11 @@ function TeamSection() {
               <div key={inv.id} className="flex items-center gap-3 p-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium truncate">{inv.email}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[12px] text-muted-foreground">
                     Role: {ROLE_LABELS[inv.role] ?? inv.role} · Expires {new Date(inv.expires_at).toLocaleDateString()}
                   </p>
                 </div>
-                <span className="text-[10px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded-full">
+                <span className="text-[12px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded-full">
                   Pending
                 </span>
                 {isOwner && (
@@ -592,13 +592,13 @@ function LoyaltySettings() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-[10px] text-muted-foreground">Min points to unlock</Label>
+                  <Label className="text-[12px] text-muted-foreground">Min points to unlock</Label>
                   <Input type="number" value={tier.min_points} readOnly={tier.name === "bronze"}
                     onChange={e => setTiers(ts => ts.map(t => t.id === tier.id ? { ...t, min_points: Number(e.target.value) } : t))}
                     className="h-7 text-xs" />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[10px] text-muted-foreground">Points multiplier</Label>
+                  <Label className="text-[12px] text-muted-foreground">Points multiplier</Label>
                   <Input type="number" value={tier.multiplier} min={1} step={0.25}
                     onChange={e => setTiers(ts => ts.map(t => t.id === tier.id ? { ...t, multiplier: Number(e.target.value) } : t))}
                     className="h-7 text-xs" />
@@ -606,7 +606,7 @@ function LoyaltySettings() {
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {tier.perks.map(perk => (
-                  <span key={perk} className="text-[10px] bg-muted px-2 py-0.5 rounded-full">{perk}</span>
+                  <span key={perk} className="text-[12px] bg-muted px-2 py-0.5 rounded-full">{perk}</span>
                 ))}
               </div>
             </div>
@@ -665,7 +665,7 @@ function DemoDataSection() {
           <div className={cn("size-2.5 rounded-full shrink-0", hasDemo ? "bg-emerald-500" : "bg-zinc-400")} />
           <div className="flex-1">
             <p className="text-xs font-medium">{hasDemo ? "Demo data is loaded" : "No demo data"}</p>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
               {hasDemo
                 ? "12 customers · 25 orders · tagged as demo"
                 : "Click below to populate your workspace with sample data."}
@@ -713,7 +713,7 @@ function DemoDataSection() {
 
       <div className="border rounded-xl bg-muted/30 p-4">
         <p className="text-xs font-medium mb-2">What gets loaded</p>
-        <ul className="text-[11px] text-muted-foreground space-y-1">
+        <ul className="text-[13px] text-muted-foreground space-y-1">
           <li>• 12 customers with loyalty points, tiers, and visit history</li>
           <li>• 25 orders spread across the last 30 days</li>
           <li>• Mix of POS and QR orders, cash / card / UPI payments</li>
@@ -779,7 +779,7 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground">Outlet management is wired to Supabase — multiple outlets can be added from here in a future update.</p>
               <div className="border rounded-xl p-4 bg-card">
                 <p className="text-xs font-medium">Your current outlet is configured during initial setup.</p>
-                <p className="text-[10px] text-muted-foreground mt-1">Contact support to add or rename outlets.</p>
+                <p className="text-[12px] text-muted-foreground mt-1">Contact support to add or rename outlets.</p>
               </div>
             </div>
           )}
@@ -791,7 +791,7 @@ export default function SettingsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs font-medium">GST (Food & Beverages)</p>
-                    <p className="text-[10px] text-muted-foreground">Standard GST rate on restaurant food & beverages</p>
+                    <p className="text-[12px] text-muted-foreground">Standard GST rate on restaurant food & beverages</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Input defaultValue="5" className="h-7 text-xs w-20 text-right" />
@@ -802,7 +802,7 @@ export default function SettingsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs font-medium">Service Charge</p>
-                    <p className="text-[10px] text-muted-foreground">Optional service charge on dine-in orders</p>
+                    <p className="text-[12px] text-muted-foreground">Optional service charge on dine-in orders</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Switch defaultChecked={false} className="scale-75" />
@@ -823,7 +823,7 @@ export default function SettingsPage() {
                   <div key={n.id} className="flex items-center justify-between px-4 py-3.5">
                     <div className="flex-1 min-w-0 pr-4">
                       <p className="text-xs font-medium">{n.label}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{n.desc}</p>
+                      <p className="text-[12px] text-muted-foreground mt-0.5">{n.desc}</p>
                     </div>
                     <Switch
                       checked={notifications[n.id]}

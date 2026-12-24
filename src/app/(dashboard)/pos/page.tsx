@@ -59,25 +59,25 @@ function ItemCard({ item, inCart, onAdd }: {
         ) : (
           <div className="h-full flex flex-col items-center justify-center">
             <ImageIcon className="size-5 text-muted-foreground/25" />
-            <span className="text-[9px] text-muted-foreground/30 mt-1 font-medium tracking-wide">Add photo</span>
+            <span className="text-[11px] text-muted-foreground/30 mt-1 font-medium tracking-wide">Add photo</span>
           </div>
         )}
-        <span className="absolute bottom-1.5 left-2 text-[9px] font-mono font-semibold bg-black/50 text-white px-1.5 py-0.5 rounded backdrop-blur-sm">
+        <span className="absolute bottom-1.5 left-2 text-[11px] font-mono font-semibold bg-black/50 text-white px-1.5 py-0.5 rounded backdrop-blur-sm">
           #{item.itemCode}
         </span>
         {item.tags?.includes("popular") && (
-          <span className="absolute top-1.5 right-1.5 text-[9px] bg-amber-400/90 text-amber-950 px-1.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
+          <span className="absolute top-1.5 right-1.5 text-[11px] bg-amber-400/90 text-amber-950 px-1.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
             Popular
           </span>
         )}
       </div>
       <div className="p-3">
         <p className="text-xs font-semibold leading-tight mb-1 line-clamp-1">{item.name}</p>
-        <p className="text-[10px] text-muted-foreground leading-relaxed line-clamp-2 mb-2.5 min-h-[2.5rem]">{item.description}</p>
+        <p className="text-[12px] text-muted-foreground leading-relaxed line-clamp-2 mb-2.5 min-h-[2.5rem]">{item.description}</p>
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold tabular-nums">₹{item.basePrice.toFixed(0)}</span>
           {inCart && (
-            <span className="size-5 rounded-full bg-foreground text-background flex items-center justify-center text-[10px] font-bold shrink-0">
+            <span className="size-5 rounded-full bg-foreground text-background flex items-center justify-center text-[12px] font-bold shrink-0">
               {inCart.quantity}
             </span>
           )}
@@ -643,7 +643,7 @@ export default function POSPage() {
                     <div className="flex items-center gap-3 mb-3">
                       <h3 className="text-xs font-semibold uppercase tracking-widest">{cat.name}</h3>
                       <div className="flex-1 h-px bg-border" />
-                      <span className="text-[10px] text-muted-foreground">{catItems.length} items</span>
+                      <span className="text-[12px] text-muted-foreground">{catItems.length} items</span>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
                       {catItems.map(item => (
@@ -674,7 +674,7 @@ export default function POSPage() {
               {hasDraft ? `Table ${draftOrder.table_number}` : "Current Order"}
             </h2>
             {hasDraft && (
-              <span className="text-[10px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 px-1.5 py-0.5 rounded-full">
+              <span className="text-[12px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 px-1.5 py-0.5 rounded-full">
                 Open Tab
               </span>
             )}
@@ -693,21 +693,21 @@ export default function POSPage() {
             <div className="border-b">
               <div className="px-3 pt-3 pb-1 flex items-center gap-2">
                 <ClipboardList className="size-3 text-muted-foreground" />
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Previous items ({draftOrder.items.length})
                 </span>
               </div>
               <div className="px-3 pb-3 space-y-1.5">
                 {draftOrder.items.map((item: DraftItem) => (
                   <div key={item.id} className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="size-5 rounded-full bg-muted text-[9px] font-bold flex items-center justify-center shrink-0">
+                    <span className="size-5 rounded-full bg-muted text-[11px] font-bold flex items-center justify-center shrink-0">
                       {item.quantity}
                     </span>
                     <span className="flex-1 truncate">{item.name}</span>
                     <span className="tabular-nums shrink-0">₹{Number(item.total).toFixed(0)}</span>
                   </div>
                 ))}
-                <div className="flex justify-between text-[10px] text-muted-foreground pt-1 border-t mt-1">
+                <div className="flex justify-between text-[12px] text-muted-foreground pt-1 border-t mt-1">
                   <span>Tab so far</span>
                   <span className="font-semibold tabular-nums">₹{draftOrder.total.toFixed(0)}</span>
                 </div>
@@ -736,7 +736,7 @@ export default function POSPage() {
               {hasDraft && cart.length > 0 && (
                 <div className="flex items-center gap-2 mb-2">
                   <div className="flex-1 h-px bg-border" />
-                  <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider shrink-0">+ Adding now</span>
+                  <span className="text-[12px] text-muted-foreground font-semibold uppercase tracking-wider shrink-0">+ Adding now</span>
                   <div className="flex-1 h-px bg-border" />
                 </div>
               )}
@@ -773,7 +773,7 @@ export default function POSPage() {
         {/* ── Customer lookup ── */}
         {(cart.length > 0 || hasDraft) && (
           <div className="border-t p-3 space-y-2">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground">
               <UserCircle className="size-3" /> Customer
             </div>
             <Input placeholder="Phone (lookup / new)" value={customerPhone}
@@ -783,7 +783,7 @@ export default function POSPage() {
               <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5">
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold truncate">{matchedCustomer.name}</p>
-                  <p className="text-[10px] text-emerald-600 dark:text-emerald-400">
+                  <p className="text-[12px] text-emerald-600 dark:text-emerald-400">
                     {matchedCustomer.loyaltyPoints.toLocaleString("en-IN")} pts · {matchedCustomer.tier}
                   </p>
                 </div>
@@ -840,7 +840,7 @@ export default function POSPage() {
                     <span className="tabular-nums font-semibold">₹{cartSubtotal.toFixed(0)}</span>
                   </div>
                   {!selectedTable && (
-                    <p className="text-[10px] text-amber-600 dark:text-amber-400">← Select a table first</p>
+                    <p className="text-[12px] text-amber-600 dark:text-amber-400">← Select a table first</p>
                   )}
                   <Button className="w-full h-9 text-xs gap-1.5"
                     onClick={openTab} disabled={submitting || !selectedTable || draftLoading}>
@@ -858,7 +858,7 @@ export default function POSPage() {
                 {appliedCampaign ? (
                   <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5">
                     <Tag className="size-3 text-emerald-600 shrink-0" />
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-400 flex-1 font-medium truncate">
+                    <span className="text-[12px] text-emerald-700 dark:text-emerald-400 flex-1 font-medium truncate">
                       {appliedCampaign.name} — {appliedCampaign.discount_type === "percentage" ? `${appliedCampaign.discount_value}% off` : `₹${appliedCampaign.discount_value} off`}
                     </span>
                     <button onClick={removeCoupon} className="text-emerald-600 hover:text-emerald-800"><X className="size-3" /></button>
@@ -876,16 +876,16 @@ export default function POSPage() {
                         {couponLoading ? "…" : "Apply"}
                       </Button>
                     </div>
-                    {couponError && <p className="text-[10px] text-destructive">{couponError}</p>}
+                    {couponError && <p className="text-[12px] text-destructive">{couponError}</p>}
                   </div>
                 )}
                 <div className="flex gap-2">
                   <div className="flex-1">
-                    <label className="text-[10px] text-muted-foreground block mb-1">Discount (₹)</label>
+                    <label className="text-[12px] text-muted-foreground block mb-1">Discount (₹)</label>
                     <Input type="number" min="0" value={discount || ""} onChange={e => { setDiscount(Number(e.target.value)); if (appliedCampaign) setAppliedCampaign(null); }} placeholder="0" className="h-7 text-xs" />
                   </div>
                   <div className="flex-1">
-                    <label className="text-[10px] text-muted-foreground block mb-1">Tip (₹)</label>
+                    <label className="text-[12px] text-muted-foreground block mb-1">Tip (₹)</label>
                     <Input type="number" min="0" value={tip || ""} onChange={e => setTip(Number(e.target.value))} placeholder="0" className="h-7 text-xs" />
                   </div>
                 </div>
@@ -940,8 +940,8 @@ export default function POSPage() {
                     )}
                   >
                     <p className="text-sm font-bold">{table.number}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{table.capacity} seats</p>
-                    <p className={cn("text-[10px] mt-0.5 font-semibold",
+                    <p className="text-[12px] text-muted-foreground mt-0.5">{table.capacity} seats</p>
+                    <p className={cn("text-[12px] mt-0.5 font-semibold",
                       isOccupied ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
                     )}>
                       {isOccupied ? "● Occupied (tap to resume)" : "● Free"}
@@ -971,8 +971,8 @@ export default function POSPage() {
                 onClick={() => handleMergeTab(table)}
                 className="p-3 rounded-lg border text-center hover:border-foreground/50 transition-colors cursor-pointer">
                 <p className="text-sm font-bold">{table.number}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">{table.capacity} seats</p>
-                <p className="text-[10px] mt-0.5 font-semibold text-amber-600 dark:text-amber-400">● Occupied</p>
+                <p className="text-[12px] text-muted-foreground mt-0.5">{table.capacity} seats</p>
+                <p className="text-[12px] mt-0.5 font-semibold text-amber-600 dark:text-amber-400">● Occupied</p>
               </button>
             ))}
             {tables.filter(t => t.status === "occupied" && t.id !== selectedTableId).length === 0 && (
@@ -1004,7 +1004,7 @@ export default function POSPage() {
                   {appliedCampaign ? (
                     <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5">
                       <Tag className="size-3 text-emerald-600 shrink-0" />
-                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 flex-1 font-medium truncate">
+                      <span className="text-[12px] text-emerald-700 dark:text-emerald-400 flex-1 font-medium truncate">
                         {appliedCampaign.name} — {appliedCampaign.discount_type === "percentage" ? `${appliedCampaign.discount_value}% off` : `₹${appliedCampaign.discount_value} off`}
                       </span>
                       <button onClick={removeCoupon} className="text-emerald-600 hover:text-emerald-800"><X className="size-3" /></button>
@@ -1022,16 +1022,16 @@ export default function POSPage() {
                           {couponLoading ? "…" : "Apply"}
                         </Button>
                       </div>
-                      {couponError && <p className="text-[10px] text-destructive">{couponError}</p>}
+                      {couponError && <p className="text-[12px] text-destructive">{couponError}</p>}
                     </div>
                   )}
                   <div className="flex gap-2 items-center">
                     <div className="flex-1">
-                      <label className="text-[10px] text-muted-foreground block mb-1">Discount (₹)</label>
+                      <label className="text-[12px] text-muted-foreground block mb-1">Discount (₹)</label>
                       <Input type="number" min="0" value={discount || ""} onChange={e => { setDiscount(Number(e.target.value)); if (appliedCampaign) setAppliedCampaign(null); }} placeholder="0" className="h-7 text-xs" />
                     </div>
                     <div className="flex-1">
-                      <label className="text-[10px] text-muted-foreground block mb-1">Tip (₹)</label>
+                      <label className="text-[12px] text-muted-foreground block mb-1">Tip (₹)</label>
                       <Input type="number" min="0" value={tip || ""} onChange={e => setTip(Number(e.target.value))} placeholder="0" className="h-7 text-xs" />
                     </div>
                   </div>
@@ -1062,7 +1062,7 @@ export default function POSPage() {
 
             {/* Loyalty */}
             {(customerPhone || matchedCustomer) && (
-              <div className="flex items-center justify-between text-[10px] bg-amber-50 dark:bg-amber-950/20 rounded-lg px-2.5 py-1.5 text-amber-700 dark:text-amber-400">
+              <div className="flex items-center justify-between text-[12px] bg-amber-50 dark:bg-amber-950/20 rounded-lg px-2.5 py-1.5 text-amber-700 dark:text-amber-400">
                 <div className="flex items-center gap-1"><Star className="size-2.5" /> Points to earn</div>
                 <span className="font-bold">+{pointsToEarn} pts</span>
               </div>

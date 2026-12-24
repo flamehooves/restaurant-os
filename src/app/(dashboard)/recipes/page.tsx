@@ -507,7 +507,7 @@ export default function RecipesPage() {
                   key={f}
                   onClick={() => setFilterStatus(f)}
                   className={cn(
-                    "flex-1 text-[10px] font-medium rounded py-1 capitalize transition-colors",
+                    "flex-1 text-[12px] font-medium rounded py-1 capitalize transition-colors",
                     filterStatus === f
                       ? "bg-foreground text-background"
                       : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -557,7 +557,7 @@ export default function RecipesPage() {
                       </span>
                       <Badge
                         className={cn(
-                          "text-[10px] px-1.5 py-0 shrink-0",
+                          "text-[12px] px-1.5 py-0 shrink-0",
                           visibilityClass(recipe.visibility)
                         )}
                       >
@@ -565,19 +565,19 @@ export default function RecipesPage() {
                       </Badge>
                     </div>
                     {recipe.menu_items && (
-                      <p className="text-[10px] text-muted-foreground mb-1">
+                      <p className="text-[12px] text-muted-foreground mb-1">
                         {recipe.menu_items.name}
                       </p>
                     )}
                     <div className="flex items-center gap-2 flex-wrap">
                       {recipe.target_portions != null && recipe.target_portions > 0 && (
-                        <span className="text-[10px] bg-muted rounded px-1.5 py-0.5 text-muted-foreground">
+                        <span className="text-[12px] bg-muted rounded px-1.5 py-0.5 text-muted-foreground">
                           Target: {recipe.target_portions}/day
                         </span>
                       )}
                       <span
                         className={cn(
-                          "text-[10px] rounded px-1.5 py-0.5 font-medium",
+                          "text-[12px] rounded px-1.5 py-0.5 font-medium",
                           portions === 0
                             ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                             : portions < 5
@@ -588,7 +588,7 @@ export default function RecipesPage() {
                         {portions} portions possible
                       </span>
                       {!recipe.is_active && (
-                        <span className="text-[10px] bg-muted rounded px-1.5 py-0.5 text-muted-foreground">
+                        <span className="text-[12px] bg-muted rounded px-1.5 py-0.5 text-muted-foreground">
                           Archived
                         </span>
                       )}

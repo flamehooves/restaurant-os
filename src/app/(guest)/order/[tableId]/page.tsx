@@ -295,7 +295,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
             </div>
             <div>
               <p className="text-sm font-semibold leading-none">Menu</p>
-              <p className="text-[10px] text-muted-foreground">Table {tableId}</p>
+              <p className="text-[12px] text-muted-foreground">Table {tableId}</p>
             </div>
           </div>
           <button
@@ -304,7 +304,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
           >
             <ShoppingCart className="size-4" />
             {totalQty > 0 && (
-              <span className="absolute -top-1 -right-1 size-4 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 size-4 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center">
                 {totalQty}
               </span>
             )}
@@ -453,7 +453,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
                 <Button className="w-full h-12 text-base font-semibold" onClick={placeOrder} disabled={placing}>
                   {placing ? <><Loader2 className="size-4 mr-2 animate-spin" />Placing…</> : "Place Order → Kitchen"}
                 </Button>
-                <p className="text-[10px] text-muted-foreground text-center mt-3">Payment collected at the table by your server</p>
+                <p className="text-[12px] text-muted-foreground text-center mt-3">Payment collected at the table by your server</p>
               </>
             )}
           </div>
@@ -480,9 +480,9 @@ function MenuRow({ item, cart, onAdd, onUpdate }: {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 mb-0.5">
           <p className="text-sm font-semibold truncate">{item.name}</p>
-          {item.is_popular && <Badge className="text-[9px] h-4 px-1.5 bg-amber-100 text-amber-700 border-0 hover:bg-amber-100">Popular</Badge>}
+          {item.is_popular && <Badge className="text-[11px] h-4 px-1.5 bg-amber-100 text-amber-700 border-0 hover:bg-amber-100">Popular</Badge>}
         </div>
-        {item.description && <p className="text-[11px] text-muted-foreground line-clamp-2 mb-1">{item.description}</p>}
+        {item.description && <p className="text-[13px] text-muted-foreground line-clamp-2 mb-1">{item.description}</p>}
         <p className="text-sm font-bold">₹{item.price.toFixed(0)}</p>
       </div>
       <div className="shrink-0">
