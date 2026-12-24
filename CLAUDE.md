@@ -79,6 +79,11 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 | `/order/[tableId]` | `(guest)/order/[tableId]/page.tsx` | Supabase (anon insert) |
 | `/settings` | `(dashboard)/settings/page.tsx` | Supabase (org, team, invites) |
 
+
+### Kitchen item ready toggles
+- Each item on a New/Preparing kitchen card has a switch (or tap the row) that sets `kitchen_order_items.is_ready` / `ready_at` (migration `012_kitchen_item_ready.sql`)
+- Ticking an item on a New order moves it to Preparing; ticking the last item moves the order to Ready automatically
+- Realtime UPDATE on `kitchen_order_items` keeps multiple kitchen screens in sync (needs `REPLICA IDENTITY FULL`, set in 012)
 ---
 
 ## CRUD utilities

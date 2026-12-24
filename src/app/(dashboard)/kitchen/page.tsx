@@ -8,9 +8,10 @@ import { markSessionServed } from "@/lib/crud";
 import { cn } from "@/lib/utils";
 import { Clock, QrCode, Monitor, ChefHat, CheckCheck, AlertTriangle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
-interface KOItem { id: string; name: string; quantity: number; variant?: string; notes?: string; }
+interface KOItem { id: string; name: string; quantity: number; variant?: string; notes?: string; is_ready?: boolean; ready_at?: string; }
 interface KO {
   id: string; order_id?: string; order_number: string; table_name: string; source: string;
   status: "new" | "preparing" | "ready" | "served"; customer_name?: string;
@@ -32,10 +33,14 @@ function OrderCard({
   order,
   advancing,
   onAdvance,
+  togglingItems,
+  onToggleItem,
 }: {
   order: KO;
   advancing: boolean;
   onAdvance: (order: KO) => void;
+  togglingItems: Set<string>;
+  onToggleItem: (order: KO, item: KOItem, ready: boolean) => void;
 }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -45,6 +50,9 @@ function OrderCard({
 
   const ageMs = now - new Date(order.created_at).getTime();
   const isLate = ageMs > 25 * 60000;
+  const canToggle = order.status === "new" || order.status === "preparing";
+  const readyCount = order.kitchen_order_items.filter(i => i.is_ready).length;
+  const totalItems = order.kitchen_order_items.length;
 
   return (
     <div className={cn(
@@ -82,19 +90,61 @@ function OrderCard({
         </div>
       </div>
 
-      <div className="flex-1 space-y-1.5">
-        {order.kitchen_order_items.map((item, i) => (
-          <div key={i} className="flex items-start gap-2">
-            <span className="size-5 rounded-full bg-foreground/10 text-foreground text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-              {item.quantity}
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs font-medium leading-tight">{item.name}</p>
-              {item.variant && <p className="text-[10px] text-muted-foreground">{item.variant}</p>}
-              {item.notes && <p className="text-[10px] text-amber-600 italic">{item.notes}</p>}
-            </div>
+      {totalItems > 0 && order.status !== "ready" && (
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+            <span>Items ready</span>
+            <span className="font-mono">{readyCount}/{totalItems}</span>
           </div>
-        ))}
+          <div className="h-1 rounded-full bg-foreground/10 overflow-hidden">
+            <div
+              className="h-full bg-emerald-500 transition-all"
+              style={{ width: `${(readyCount / totalItems) * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="flex-1 space-y-1">
+        {order.kitchen_order_items.map((item) => {
+          const done = !!item.is_ready || order.status === "ready";
+          const busy = togglingItems.has(item.id);
+          return (
+            <div
+              key={item.id}
+              className={cn(
+                "flex items-center gap-2 rounded-lg px-1.5 py-1 -mx-1.5 transition-colors",
+                canToggle && "cursor-pointer hover:bg-foreground/5",
+                done && "bg-emerald-50/60 dark:bg-emerald-950/20"
+              )}
+              onClick={() => { if (canToggle && !busy) onToggleItem(order, item, !item.is_ready); }}
+            >
+              <span className={cn(
+                "size-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0",
+                done ? "bg-emerald-500 text-white" : "bg-foreground/10 text-foreground"
+              )}>
+                {item.quantity}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className={cn("text-xs font-medium leading-tight", done && "line-through text-muted-foreground")}>
+                  {item.name}
+                </p>
+                {item.variant && <p className="text-[10px] text-muted-foreground">{item.variant}</p>}
+                {item.notes && <p className="text-[10px] text-amber-600 italic">{item.notes}</p>}
+              </div>
+              {canToggle && (
+                <Switch
+                  checked={!!item.is_ready}
+                  disabled={busy}
+                  aria-label={`Mark ${item.name} ready`}
+                  onClick={(e) => e.stopPropagation()}
+                  onCheckedChange={(v) => onToggleItem(order, item, v)}
+                  className="h-5 w-9 data-[state=checked]:bg-emerald-500 [&>span]:h-4 [&>span]:w-4 [&>span]:data-[state=checked]:translate-x-4"
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {order.status !== "served" && (
@@ -214,6 +264,20 @@ export default function KitchenPage() {
           ));
         }
       })
+      // Item "ready" toggles from other kitchen screens
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "kitchen_order_items",
+      }, (payload) => {
+        const item = payload.new as KOItem & { kitchen_order_id: string };
+        setOrders(prev => prev.map(o =>
+          o.id === item.kitchen_order_id
+            ? { ...o, kitchen_order_items: o.kitchen_order_items.map(i =>
+                i.id === item.id ? { ...i, is_ready: item.is_ready, ready_at: item.ready_at } : i) }
+            : o
+        ));
+      })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
@@ -301,6 +365,60 @@ export default function KitchenPage() {
     }
   }, []);
 
+  const togglingRef = useRef<Set<string>>(new Set());
+  const [togglingItems, setTogglingItems] = useState<Set<string>>(new Set());
+
+  const toggleItem = useCallback(async (order: KO, item: KOItem, ready: boolean) => {
+    if (togglingRef.current.has(item.id)) return;
+    togglingRef.current.add(item.id);
+    setTogglingItems(prev => new Set(prev).add(item.id));
+
+    const readyAt = ready ? new Date().toISOString() : undefined;
+    const setItem = (is_ready: boolean, ready_at?: string) =>
+      setOrders(prev => prev.map(o =>
+        o.id === order.id
+          ? { ...o, kitchen_order_items: o.kitchen_order_items.map(i =>
+              i.id === item.id ? { ...i, is_ready, ready_at } : i) }
+          : o
+      ));
+
+    // Optimistic
+    setItem(ready, readyAt);
+
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("kitchen_order_items")
+        .update({ is_ready: ready, ready_at: readyAt ?? null })
+        .eq("id", item.id)
+        .select("id");
+
+      if (error || !data || data.length === 0) {
+        setItem(!!item.is_ready, item.ready_at);
+        const missingColumn = error?.message?.includes("is_ready");
+        toast.error(missingColumn
+          ? "Item ready tracking isn't set up — run migration 012 in Supabase"
+          : "Failed to update item — " + (error?.message ?? "please reload"));
+        return;
+      }
+
+      // Auto-advance the order based on item progress
+      const items = order.kitchen_order_items.map(i => i.id === item.id ? { ...i, is_ready: ready } : i);
+      const allReady = items.length > 0 && items.every(i => i.is_ready);
+      if (allReady) {
+        // Jump straight to "ready" (via preparing if it was still new)
+        advanceOrder({ ...order, status: "preparing", kitchen_order_items: items });
+      } else if (ready && order.status === "new") {
+        advanceOrder({ ...order, kitchen_order_items: items });
+      } else if (ready) {
+        toast.success(`${item.quantity}× ${item.name} ready`, { description: order.table_name });
+      }
+    } finally {
+      togglingRef.current.delete(item.id);
+      setTogglingItems(prev => { const s = new Set(prev); s.delete(item.id); return s; });
+    }
+  }, [advanceOrder]);
+
   const counts = {
     new: orders.filter(o => o.status === "new").length,
     preparing: orders.filter(o => o.status === "preparing").length,
@@ -356,6 +474,8 @@ export default function KitchenPage() {
                         order={order}
                         advancing={advancing.has(order.id)}
                         onAdvance={(o: KO) => advanceOrder(o)}
+                        togglingItems={togglingItems}
+                        onToggleItem={toggleItem}
                       />
                     ))
                   )}
