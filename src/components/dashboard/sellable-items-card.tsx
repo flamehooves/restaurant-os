@@ -6,6 +6,7 @@ import { portionsFromStock, type PortionIngredient } from "@/lib/portions";
 import { cn } from "@/lib/utils";
 import { ArrowUpDown, Check, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -66,7 +67,7 @@ export function SellableItemsCard({ orgId, outletId }: { orgId: string | null; o
         .eq("is_active", true)
         .not("menu_item_id", "is", null),
       sb.from("order_items")
-        .select("menu_item_id, quantity, orders!inner(outlet_id, status, created_at)")
+        .select("*, orders!inner(outlet_id, status, created_at)")
         .eq("orders.outlet_id", outletId)
         .not("orders.status", "in", "(draft,cancelled)")
         .gte("orders.created_at", periodStart(period).toISOString()),
@@ -75,7 +76,7 @@ export function SellableItemsCard({ orgId, outletId }: { orgId: string | null; o
     if (cancelled) return;
     const soldBy = new Map<string, number>();
     for (const s of sales ?? []) {
-      if (!s.menu_item_id) continue;
+      if (!s.menu_item_id || s.status === "void") continue;
       soldBy.set(s.menu_item_id, (soldBy.get(s.menu_item_id) ?? 0) + Number(s.quantity ?? 0));
     }
 
@@ -179,9 +180,15 @@ export function SellableItemsCard({ orgId, outletId }: { orgId: string | null; o
         <span className="w-10 text-right">Left</span>
       </div>
 
-      <div className={cn("divide-y", showAll && "max-h-64 overflow-y-auto")}>
+      <div className={cn("divide-y", showAll && "max-h-64 overflow-y-auto", !loading && "handoff-in")}>
         {loading ? (
-          <div className="py-6 text-center text-xs text-muted-foreground">Loading…</div>
+          Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-2">
+              <Skeleton className="h-3.5 flex-1" style={{ maxWidth: `${60 + ((i * 17) % 35)}%` }} />
+              <Skeleton className="h-3.5 w-6" />
+              <Skeleton className="h-3.5 w-8" />
+            </div>
+          ))
         ) : visible.length === 0 ? (
           <div className="py-6 text-center text-xs text-muted-foreground">No menu items yet.</div>
         ) : visible.map(r => (

@@ -11,6 +11,10 @@ import {
 import { Armchair, Globe, TrendingUp, TrendingDown, Clock, Utensils, Wallet } from "lucide-react";
 import { format, subDays, startOfDay } from "date-fns";
 import { TableGraphic } from "@/components/tables/table-graphic";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { VelocityBar } from "@/components/ui/velocity-bar";
+import { SkeletonHandoff } from "@/components/ui/skeleton-handoff";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TABLE_STATUS, TABLE_STATUS_ORDER, tableStatus } from "@/lib/table-status";
 
 // ─── Types & helpers ──────────────────────────────────────────────────────────
@@ -120,7 +124,7 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
           .select("id, number, status, capacity, occupied_since")
           .eq("outlet_id", outletId),
         sb.from("order_items")
-          .select("name, quantity, orders!inner(outlet_id, status, created_at)")
+          .select("*, orders!inner(outlet_id, status, created_at)")
           .eq("orders.outlet_id", outletId)
           .not("orders.status", "in", "(draft,cancelled)")
           .gte("orders.created_at", since7),
@@ -129,7 +133,8 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
       setOrders((o.data ?? []) as OrderRow[]);
       setTables(((t.data ?? []) as TableRow[]).sort((a, b) =>
         a.number.localeCompare(b.number, undefined, { numeric: true })));
-      setItems((it.data ?? []).map(r => ({ name: r.name, quantity: Number(r.quantity ?? 0) })));
+      // Voided lines (migration 015) aren't sales
+      setItems((it.data ?? []).filter(r => r.status !== "void").map(r => ({ name: r.name, quantity: Number(r.quantity ?? 0) })));
       setLoading(false);
     }
 
@@ -209,13 +214,10 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
     return [...m.entries()].map(([method, amount]) => ({ method, amount })).sort((a, b) => b.amount - a.amount);
   }, [todayOrders]);
 
-  if (loading) {
-    return <div className="border rounded-xl bg-card py-16 text-center text-xs text-muted-foreground">Loading insights…</div>;
-  }
-
   const occupied = tableCounts.occupied;
 
   return (
+    <SkeletonHandoff loading={loading} skeleton={<InsightsSkeleton />}>
     <div className="space-y-6">
       {/* Row 1: tables + channels */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -274,18 +276,13 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
           title="Orders by Channel"
           icon={Globe}
           right={
-            <div className="flex rounded-md border p-0.5">
-              {(["today", "7d"] as const).map(r => (
-                <button
-                  key={r}
-                  onClick={() => setChannelRange(r)}
-                  className={cn("px-2 h-6 text-xs rounded-sm",
-                    channelRange === r ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-                >
-                  {r === "today" ? "Today" : "7 days"}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              size="xs"
+              ariaLabel="Channel period"
+              value={channelRange}
+              onChange={setChannelRange}
+              options={[{ value: "today", label: "Today" }, { value: "7d", label: "7 days" }]}
+            />
           }
         >
           {channelTotal === 0 ? <Empty text="No orders in this period yet." /> : (
@@ -433,9 +430,11 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
                         <span className="text-muted-foreground ml-2">{Math.round((p.amount / total) * 100)}%</span>
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-muted overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${(p.amount / max) * 100}%`, background: "var(--series-1)" }} />
-                    </div>
+                    <VelocityBar
+                      value={p.amount} max={max} className="h-2"
+                      fillStyle={{ background: "var(--series-1)" }}
+                      ariaLabel={`${p.method} share`}
+                    />
                   </div>
                 );
               })}
@@ -443,6 +442,23 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
           )}
         </Panel>
       </div>
+    </div>
+    </SkeletonHandoff>
+  );
+}
+
+function InsightsSkeleton() {
+  const card = (h: string) => (
+    <div className="border rounded-xl bg-card p-5 space-y-4">
+      <div className="flex items-center gap-2"><Skeleton className="size-4 rounded" /><Skeleton className="h-4 w-36" /></div>
+      <Skeleton className={cn("w-full", h)} />
+    </div>
+  );
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">{card("h-48")}{card("h-48")}</div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">{card("h-56")}{card("h-56")}</div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">{card("h-40")}{card("h-40")}</div>
     </div>
   );
 }

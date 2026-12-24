@@ -22,6 +22,9 @@ import { useOrg } from "@/contexts/org-context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { printReceipt } from "@/lib/print-receipt";
+import { useReviewQr } from "@/components/reviews/review-qr-dialog";
+import { VoidItemDialog, CancelOrderDialog, type VoidTarget } from "@/components/pos/adjust-dialogs";
+import { getKitchenSummary, unservedMessage, voidOrderItem, cancelOrder, type KitchenSummary } from "@/lib/bill-adjustments";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -90,7 +93,8 @@ function ItemCard({ item, inCart, onAdd }: {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function POSPage() {
-  const { outletId, orgId, staffName, orgName, orgLogo } = useOrg();
+  const { outletId, orgId, staffName, orgName, orgLogo, role } = useOrg();
+  const reviewQr = useReviewQr();
 
   // Fetch org details for receipt (address, phone, GSTIN)
   const [orgDetails, setOrgDetails] = useState<{ address?: string; phone?: string; gstin?: string }>({});
@@ -118,6 +122,11 @@ export default function POSPage() {
   // ── Draft / tab state ──
   const [draftOrder,     setDraftOrder]     = useState<DraftOrder | null>(null);
   const [draftLoading,   setDraftLoading]   = useState(false);
+
+  // Kitchen status of the open tab — the bill can't close while food is unserved
+  const [kitchen, setKitchen] = useState<KitchenSummary>({ newCount: 0, preparing: 0, ready: 0, served: 0, unserved: 0 });
+  const [voidTarget, setVoidTarget] = useState<VoidTarget | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   // ── Customer ──
   const [customerPhone, setCustomerPhone] = useState("");
@@ -190,6 +199,21 @@ export default function POSPage() {
     }
     setDraftLoading(false);
   }, [outletId]);
+
+  // ── Watch the open tab's kitchen tickets (live) ──
+  const draftId = draftOrder?.id ?? null;
+  useEffect(() => {
+    if (!draftId) return;
+    const sb = createClient();
+    let cancelled = false;
+    const refresh = () => getKitchenSummary(draftId).then(k => { if (!cancelled) setKitchen(k); });
+    refresh();
+    const channel = sb.channel(`pos-kitchen-${draftId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "kitchen_orders", filter: `order_id=eq.${draftId}` }, refresh)
+      .subscribe();
+    return () => { cancelled = true; sb.removeChannel(channel); };
+  }, [draftId]);
+  const kitchenBlocked = !!draftId && kitchen.unserved > 0;
 
   // ── Cart helpers ──
   const filteredItems = useMemo(() => menuItems.filter(item => {
@@ -303,7 +327,7 @@ export default function POSPage() {
     if (cart.length === 0) { toast.error("Add items to the new round first"); return; }
     if (!draftOrder) return;
     setSubmitting(true);
-    const { newSubtotal, newTax, newTotal } = await addRoundToTab({
+    const { newSubtotal, newTax, newTotal, itemIds } = await addRoundToTab({
       orderId: draftOrder.id,
       outletId,
       orderNumber: draftOrder.order_number,
@@ -318,7 +342,7 @@ export default function POSPage() {
       tax_amount: newTax,
       total:     newTotal,
       items: [...prev.items, ...cart.map((i, idx) => ({
-        id: `round-${Date.now()}-${idx}`,
+        id: itemIds[idx] ?? `round-${Date.now()}-${idx}`,
         name: i.name, quantity: i.quantity, unit_price: i.unitPrice, total: i.total,
       }))],
     } : null);
@@ -330,8 +354,15 @@ export default function POSPage() {
   }
 
   /** Dine In — open payment dialog for the full bill */
-  function requestBill() {
+  async function requestBill() {
     if (!draftOrder) return;
+    // Re-check live: never close a bill while the kitchen still has this table's food
+    const k = await getKitchenSummary(draftOrder.id);
+    setKitchen(k);
+    if (k.unserved > 0) {
+      toast.error("Can't close the bill yet", { description: `${unservedMessage(k)}. Mark them served on the Kitchen screen, or remove the items.` });
+      return;
+    }
     setDiscount(0); setTip(0);
     setPaymentDialog(true);
   }
@@ -340,6 +371,14 @@ export default function POSPage() {
   async function finaliseBill() {
     if (!draftOrder || !selectedTableId) return;
     setSubmitting(true);
+    const k = await getKitchenSummary(draftOrder.id);
+    if (k.unserved > 0) {
+      setKitchen(k);
+      toast.error("Can't close the bill yet", { description: unservedMessage(k) });
+      setSubmitting(false);
+      setPaymentDialog(false);
+      return;
+    }
     const tableIdToFree = selectedTableId;
     await finaliseTab({
       orderId:       draftOrder.id,
@@ -376,9 +415,14 @@ export default function POSPage() {
       if (campRow) await sbCamp.from("campaigns").update({ current_uses: (campRow as { current_uses: number }).current_uses + 1 }).eq("id", appliedCampaign.id);
     }
     setPaymentDialog(false);
+    const paidOrder = { orgId, outletId, orderId: draftOrder.id, orderNumber: draftOrder.order_number, tableNumber: draftOrder.table_number };
     toast.success(
       `Table ${draftOrder.table_number} billed · ₹${billTotal.toFixed(0)}`,
-      { description: matchedCustomer ? `+${pointsToEarn} pts for ${matchedCustomer.name}` : `${paymentMethod}` }
+      {
+        description: matchedCustomer ? `+${pointsToEarn} pts for ${matchedCustomer.name}` : `${paymentMethod}`,
+        duration: 10000,
+        action: { label: "Get review", onClick: () => { void reviewQr.openFor(paidOrder); } },
+      }
     );
 
     // Print receipt
@@ -465,7 +509,11 @@ export default function POSPage() {
         if (campRow) await sb.from("campaigns").update({ current_uses: (campRow as { current_uses: number }).current_uses + 1 }).eq("id", appliedCampaign.id);
       }
       setPaymentDialog(false);
-      toast.success(`${orderType} order · ₹${simpleTotal.toFixed(0)} · ${paymentMethod}`);
+      const paidOrderId = order?.id as string | undefined;
+      toast.success(`${orderType} order · ₹${simpleTotal.toFixed(0)} · ${paymentMethod}`, paidOrderId ? {
+        duration: 10000,
+        action: { label: "Get review", onClick: () => { void reviewQr.openFor({ orgId, outletId, orderId: paidOrderId, orderNumber }); } },
+      } : undefined);
 
       // Print receipt
       printReceipt({
@@ -539,6 +587,52 @@ export default function POSPage() {
     setDiscount(0);
   }
 
+  async function handleVoid(v: { qty: number; reason: string; note: string }) {
+    if (!draftOrder || !voidTarget) return;
+    const res = await voidOrderItem({
+      orderId: draftOrder.id, outletId, item: voidTarget, qty: v.qty,
+      reason: v.reason, note: v.note, staffName,
+    });
+    if (res.error) { toast.error(res.error); return; }
+    const fresh = await getActiveDraftForTable(outletId, draftOrder.table_number);
+    if (fresh) setDraftOrder(fresh);
+    setKitchen(await getKitchenSummary(draftOrder.id));
+    setVoidTarget(null);
+    toast.success(`${v.qty}× ${voidTarget.name} removed`, {
+      description: res.stage && res.stage !== "new" ? `Was ${res.stage === "served" ? "already served" : res.stage} — logged` : "Kitchen ticket updated",
+    });
+  }
+
+  async function handleCancelTab(v: { reason: string; note: string }) {
+    if (!draftOrder) return;
+    const tableNo = draftOrder.table_number;
+    const tableIdToFree = selectedTableId;
+    const res = await cancelOrder({ orderId: draftOrder.id, outletId, tableId: tableIdToFree, reason: v.reason, note: v.note, staffName });
+    if (res.error) { toast.error(res.error); return; }
+    setCancelOpen(false);
+    resetAll();
+    if (tableIdToFree) setTables(prev => prev.map(t => t.id === tableIdToFree ? { ...t, status: "available" } : t));
+    toast.success(`Table ${tableNo} order cancelled`, { description: `${v.reason} — table freed` });
+  }
+
+  /**
+   * Change Dine In / Takeaway / Delivery without losing the items already picked.
+   * Only the table / open-tab context is dropped (it doesn't apply to takeaway or delivery);
+   * an open tab stays open on its table and can be resumed by selecting the table again.
+   */
+  function switchOrderType(t: typeof ORDER_TYPES[number]) {
+    if (t === orderType) return;
+    const hadTab = !!draftOrder;
+    setOrderType(t);
+    setSelectedTable(null); setSelectedTableId(null);
+    setDraftOrder(null);
+    if (cart.length > 0) {
+      toast.info(`Switched to ${t}`, {
+        description: `${cart.length} item${cart.length > 1 ? "s" : ""} kept in the order${hadTab ? " · the table's open tab is unchanged" : ""}`,
+      });
+    }
+  }
+
   function resetAll() {
     setCart([]); setDiscount(0); setTip(0);
     setSelectedTable(null); setSelectedTableId(null);
@@ -584,7 +678,7 @@ export default function POSPage() {
         <div className="h-14 flex items-center gap-3 px-4 border-b bg-background shrink-0">
           <div className="flex gap-1">
             {ORDER_TYPES.map(t => (
-              <button key={t} onClick={() => { setOrderType(t); resetAll(); }}
+              <button key={t} onClick={() => switchOrderType(t)}
                 className={cn("px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
                   orderType === t ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
                 )}>
@@ -699,12 +793,21 @@ export default function POSPage() {
               </div>
               <div className="px-3 pb-3 space-y-1.5">
                 {draftOrder.items.map((item: DraftItem) => (
-                  <div key={item.id} className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div key={item.id} className="group flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="size-5 rounded-full bg-muted text-[11px] font-bold flex items-center justify-center shrink-0">
                       {item.quantity}
                     </span>
                     <span className="flex-1 truncate">{item.name}</span>
                     <span className="tabular-nums shrink-0">₹{Number(item.total).toFixed(0)}</span>
+                    <button
+                      onClick={() => setVoidTarget({ id: item.id, name: item.name, quantity: item.quantity, unit_price: Number(item.unit_price) })}
+                      disabled={item.id.startsWith("local-") || item.id.startsWith("round-")}
+                      className="press-squash size-6 -mr-1 rounded-md flex items-center justify-center text-muted-foreground/60 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-30"
+                      aria-label={`Remove ${item.name} from the bill`}
+                      title="Remove / void item"
+                    >
+                      <X className="size-3.5" />
+                    </button>
                   </div>
                 ))}
                 <div className="flex justify-between text-[12px] text-muted-foreground pt-1 border-t mt-1">
@@ -820,8 +923,18 @@ export default function POSPage() {
                   <span>Full Tab</span>
                   <span className="tabular-nums">₹{(draftOrder.total + cartSubtotal).toFixed(0)}</span>
                 </div>
+                {kitchenBlocked && (
+                  <div className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[12px] text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                    <ChefHat className="size-3.5 shrink-0 mt-0.5" />
+                    <span>
+                      <b>Serve all food before billing.</b>{" "}
+                      {[kitchen.newCount && `${kitchen.newCount} not started`, kitchen.preparing && `${kitchen.preparing} preparing`, kitchen.ready && `${kitchen.ready} ready to serve`].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
+                )}
                 <Button className="w-full h-9 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
-                  onClick={requestBill} disabled={submitting}>
+                  onClick={requestBill} disabled={submitting || kitchenBlocked}
+                  title={kitchenBlocked ? unservedMessage(kitchen) : undefined}>
                   <Banknote className="size-3.5" />
                   Bill & Checkout
                 </Button>
@@ -830,6 +943,12 @@ export default function POSPage() {
                   <ArrowRightLeft className="size-3.5" />
                   Transfer to Another Table
                 </Button>
+                <button
+                  onClick={() => setCancelOpen(true)}
+                  className="w-full text-[12px] text-muted-foreground hover:text-red-600 transition-colors py-1"
+                >
+                  Cancel this order…
+                </button>
               </div>
             ) : (
               // No draft: open tab (first round)
@@ -1081,6 +1200,32 @@ export default function POSPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Review QR (opened from the "Get review" toast action after payment) */}
+      {reviewQr.dialog}
+
+      {/* Void an item / cancel the tab */}
+      {draftOrder && (
+        <>
+          <VoidItemDialog
+            open={!!voidTarget}
+            onOpenChange={(o) => { if (!o) setVoidTarget(null); }}
+            orderId={draftOrder.id}
+            item={voidTarget}
+            role={role}
+            onConfirm={handleVoid}
+          />
+          <CancelOrderDialog
+            open={cancelOpen}
+            onOpenChange={setCancelOpen}
+            title={`Cancel Table ${draftOrder.table_number}'s order`}
+            role={role}
+            startedInKitchen={kitchen.preparing + kitchen.ready + kitchen.served > 0}
+            total={draftOrder.total}
+            onConfirm={handleCancelTab}
+          />
+        </>
+      )}
     </div>
   );
 }

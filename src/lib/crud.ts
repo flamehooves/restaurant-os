@@ -315,7 +315,7 @@ export async function getActiveDraftForTable(
   const sb = createClient();
   const { data } = await sb
     .from("orders")
-    .select("*, order_items(id, name, quantity, unit_price, total)")
+    .select("*, order_items(*)")
     .eq("outlet_id", outletId)
     .eq("table_number", tableNumber)
     .eq("status", "draft")
@@ -336,8 +336,27 @@ export async function getActiveDraftForTable(
     discount_amount: Number(row.discount_amount ?? 0),
     tip:           Number(row.tip ?? 0),
     total:         Number(row.total ?? 0),
-    items:         (row.order_items as DraftItem[]) ?? [],
+    // Voided lines stay in the DB for the audit trail but are not part of the tab
+    items:         ((row.order_items as (DraftItem & { status?: string })[]) ?? [])
+      .filter(i => i.status !== "void")
+      .map(i => ({ id: i.id, name: i.name, quantity: Number(i.quantity), unit_price: Number(i.unit_price), total: Number(i.total) })),
   };
+}
+
+/**
+ * Inserts kitchen ticket lines linked to their bill lines (order_item_id, migration 015).
+ * Falls back to unlinked lines if the column doesn't exist yet.
+ */
+async function insertKitchenItems(
+  kitchenOrderId: string,
+  lines: { name: string; quantity: number; orderItemId?: string }[],
+) {
+  const sb = createClient();
+  const linked = lines.map(l => ({ kitchen_order_id: kitchenOrderId, name: l.name, quantity: l.quantity, order_item_id: l.orderItemId ?? null }));
+  const { error } = await sb.from("kitchen_order_items").insert(linked);
+  if (error) {
+    await sb.from("kitchen_order_items").insert(lines.map(l => ({ kitchen_order_id: kitchenOrderId, name: l.name, quantity: l.quantity })));
+  }
 }
 
 /** Creates a new draft order + first kitchen order. Returns the draft. */
@@ -381,7 +400,7 @@ export async function openTableTab(payload: {
   if (error || !order) return { draft: null, error };
 
   // 2. Order items
-  await sb.from("order_items").insert(
+  const { data: insertedItems } = await sb.from("order_items").insert(
     payload.items.map(i => ({
       order_id:   order.id,
       name:       i.name,
@@ -389,7 +408,7 @@ export async function openTableTab(payload: {
       unit_price: i.unitPrice,
       total:      i.total,
     }))
-  );
+  ).select("id");
 
   // 3. Kitchen order
   const { data: ko } = await sb.from("kitchen_orders").insert({
@@ -405,9 +424,7 @@ export async function openTableTab(payload: {
   }).select().single();
 
   if (ko) {
-    await sb.from("kitchen_order_items").insert(
-      payload.items.map(i => ({ kitchen_order_id: ko.id, name: i.name, quantity: i.quantity }))
-    );
+    await insertKitchenItems(ko.id, payload.items.map((i, idx) => ({ name: i.name, quantity: i.quantity, orderItemId: insertedItems?.[idx]?.id })));
   }
 
   // 4. Mark table occupied + open session
@@ -439,7 +456,7 @@ export async function openTableTab(payload: {
     tip:           0,
     total,
     items: payload.items.map((i, idx) => ({
-      id: `local-${idx}`,
+      id: insertedItems?.[idx]?.id ?? `local-${idx}`,
       name: i.name,
       quantity: i.quantity,
       unit_price: i.unitPrice,
@@ -473,7 +490,7 @@ export async function addRoundToTab(payload: {
   }).eq("id", payload.orderId);
 
   // Add order items
-  await sb.from("order_items").insert(
+  const { data: insertedItems } = await sb.from("order_items").insert(
     payload.items.map(i => ({
       order_id:   payload.orderId,
       name:       i.name,
@@ -481,7 +498,7 @@ export async function addRoundToTab(payload: {
       unit_price: i.unitPrice,
       total:      i.total,
     }))
-  );
+  ).select("id");
 
   // New kitchen order for this round
   const { data: ko } = await sb.from("kitchen_orders").insert({
@@ -495,12 +512,10 @@ export async function addRoundToTab(payload: {
   }).select().single();
 
   if (ko) {
-    await sb.from("kitchen_order_items").insert(
-      payload.items.map(i => ({ kitchen_order_id: ko.id, name: i.name, quantity: i.quantity }))
-    );
+    await insertKitchenItems(ko.id, payload.items.map((i, idx) => ({ name: i.name, quantity: i.quantity, orderItemId: insertedItems?.[idx]?.id })));
   }
 
-  return { newSubtotal, newTax, newTotal };
+  return { newSubtotal, newTax, newTotal, itemIds: (insertedItems ?? []).map(r => r.id as string) };
 }
 
 /** Finalises a draft: marks paid, updates order, frees table. */

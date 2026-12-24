@@ -77,6 +77,8 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 | `/tables` | `(dashboard)/tables/page.tsx` | Client state + QR generation |
 | `/menu` | `(dashboard)/menu/page.tsx` | Supabase (menu_items, menu_categories) |
 | `/order/[tableId]` | `(guest)/order/[tableId]/page.tsx` | Supabase (anon insert) |
+| `/order/review/[token]` | `(guest)/order/review/[token]/page.tsx` | Supabase RPC (anon) |
+| `/reviews` | `(dashboard)/reviews/page.tsx` | Supabase + Realtime |
 | `/settings` | `(dashboard)/settings/page.tsx` | Supabase (org, team, invites) |
 
 
@@ -84,9 +86,18 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 - `src/components/dashboard/owner-insights.tsx` (recharts): table occupancy (segmented bar + table map), orders by channel donut (Dine-in POS / QR-Online / Takeaway / Delivery; "Online" = QR + delivery), revenue this week vs last (paid), orders by hour today, top items 7d, payments today
 - Chart colours are CSS vars `--series-1..4`, `--series-muted` in `globals.css` (validated categorical order, separate light/dark steps)
 
+### Motion system
+All in `globals.css` (Motion system block) + small components; everything is disabled under `prefers-reduced-motion`.
+- **Skeleton handoff** — `src/components/ui/skeleton-handoff.tsx` (`SkeletonHandoff`, `useSkeletonHandoff`): no skeleton for loads < 180ms, skeleton stays ≥ 420ms once shown, content enters with `.handoff-in`. `Skeleton` uses a shimmer.
+- **Toggle squash** — `.press-squash` on every `Button` and `Switch` (non-uniform scale on press, spring back); switch thumb stretches toward its travel direction.
+- **Tab pill guide** — `src/hooks/use-tab-pill.ts` + `.tab-pill`; built into `TabsList` and `SegmentedControl` (`src/components/ui/segmented-control.tsx`); also on inventory category/filter chips. Active item is found by `data-state=active` / `aria-pressed` / `aria-selected`.
+- **Origin-aware menus** — dropdown/select/tooltip use Tailwind v4 `origin-(--radix-…-transform-origin)` (the old v3 `origin-[--x]` syntax was silently broken) and zoom from 90%.
+- **Search expand** — `src/components/ui/search-expand.tsx`; used on Inventory portions, Menu, Staff, Customers.
+- **Velocity tilt** — `src/components/ui/velocity-bar.tsx`: spring-animated progress bar that skews with its speed; used for kitchen item progress, inventory portions, dashboard payments, review rating distribution.
+
 ### Table graphics
 - `src/components/tables/table-graphic.tsx` — SVG table with one chair per seat (≤4 seats: square, a chair per side; 5+: long table, chairs on both sides, plus one at each end from 6)
-- `src/lib/table-status.ts` — status colours: occupied red, reserved blue, available yellow, cleaning shown as "Inactive" grey
+- `src/lib/table-status.ts` — status colours: occupied red, reserved yellow, available green, cleaning shown as "Inactive" grey
 - Used on the dashboard Table Occupancy card and the Tables → Floor Status view (status dropdown: Available / Reserved / Inactive; Mark Free when occupied)
 
 ### Dashboard: Items Left to Sell card
@@ -98,6 +109,36 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 - Each item on a New/Preparing kitchen card has a switch (or tap the row) that sets `kitchen_order_items.is_ready` / `ready_at` (migration `012_kitchen_item_ready.sql`)
 - Ticking an item on a New order moves it to Preparing; ticking the last item moves the order to Ready automatically
 - Realtime UPDATE on `kitchen_order_items` keeps multiple kitchen screens in sync (needs `REPLICA IDENTITY FULL`, set in 012)
+### Customer reviews
+- Migration `013_reviews.sql`: `review_requests` (one-time QR token, expires in 2 days, `used_at`), `reviews` (overall + food/service/ambience 1-5, `sentiment` is a generated column: >=4 positive, 3 neutral, <=2 negative; `status` new/responded/archived), `review_items` (per-dish ratings), `review_responses` (staff replies + channel). Realtime enabled on `reviews`
+- Anon never touches these tables: the guest page calls SECURITY DEFINER RPCs `get_review_request(p_token)` and `submit_review(p_token, payload)` (granted to anon)
+- Flow: bill paid in POS → toast action "Get review" (or Order History → order detail → "Review QR" for paid orders) → `useReviewQr()` (`src/components/reviews/review-qr-dialog.tsx`) inserts a token and shows a QR of `/order/review/<token>` → guest rates at `(guest)/order/review/[token]/page.tsx` → appears live on `/reviews`
+- `/reviews` (`(dashboard)/reviews/page.tsx`, permission `reviews`: owner, manager, marketing_manager): stats, rating distribution, top/bottom dishes, filters/search, reply panel with sentiment-based templates
+- Shared logic/types in `src/lib/reviews.ts` (templates, `normalizePhone` — 10-digit numbers get `91`, `whatsappLink`, `mailtoLink`, CRUD)
+- Replies use deep links only (`wa.me` / `mailto:`) — staff send them by hand; the row is logged with the channel. Automatic sending would need a provider (Twilio, WhatsApp Business API, Resend, etc.)
+
+### Bill rules: unserved food, voids, cancellations, refunds
+Run `supabase/migrations/015_bill_adjustments.sql` (adds `order_items.status`/`void_reason`/`voided_*`, `kitchen_order_items.order_item_id`/`is_void`, `orders.cancel_*`/`refunded_amount`, and the `order_adjustments` audit log).
+- **No billing with unserved food**: POS watches the open tab's `kitchen_orders` live; "Bill & Checkout" is disabled (and re-checked in `requestBill`/`finaliseBill`) while any ticket is new / preparing / ready
+- **Void an item** (× on a tab line in POS, or on a line in Order History): reason picker, partial quantity, kitchen ticket updated (prefers unstarted tickets; empty tickets → `cancelled`), totals recomputed, logged. Voided rows stay (`status='void'`) and are excluded from tabs, sales counts and insights
+- **Cancel order**: voids all lines, cancels unserved tickets, frees the table, logs it
+- **Paid bills**: Order History void/cancel records a refund (`refunded_amount`, `payment_status` partially_refunded / refunded) with method
+- Food already preparing/ready/served, and anything on a paid bill, needs `owner`/`manager` (`canOverride`)
+- Kitchen screen drops voided lines / cancelled tickets live with a warning toast
+- Logic: `src/lib/bill-adjustments.ts`; dialogs: `src/components/pos/adjust-dialogs.tsx`
+- Switching Dine In / Takeaway / Delivery in POS keeps the cart (`switchOrderType`)
+
+---
+
+## Franchise module
+Run `supabase/migrations/014_franchise.sql` first (the page shows a "run migration 014" state until then).
+- Lifecycle: **lead** (enquiry → qualified → interview → discovery day/site → proposal & FDD → signed → onboarding; plus on hold / rejected) → **interview scorecard** (5 criteria × 1–5 + recommendation) → **franchisee** (legal entity) + **locations** + **agreement** (fee, royalty %, ad fund %, deposit, term, expiry, renewal) → **onboarding checklist** (27 tasks in 9 phases from `ONBOARDING_TEMPLATE`, due dates counted back from target opening) → **network monitoring** (monthly sales, royalty invoices, audits, alerts)
+- Tables: `franchise_leads`, `franchise_lead_activities`, `franchise_interviews`, `franchisees`, `franchise_locations` (optional `outlet_id` → sales come from real `orders`; otherwise `franchise_sales_reports`), `franchise_agreements`, `franchise_onboarding_tasks`, `franchise_sales_reports`, `franchise_royalty_invoices`, `franchise_audits`. Enums are CHECK constraints; every table has `is_demo`
+- `src/lib/franchise.ts` — types, constants, calculations (`computeInvoice` = royalty + ad fund + 18% GST, `auditOverall`/`auditResult`, `suggestLeadScore`, `invoiceStatus` = sent past due → overdue), `loadFranchiseData(orgId)` (one fetch of everything + POS aggregation), CRUD, `generateRoyaltyInvoices`
+- `src/lib/franchise-sample.ts` — `loadFranchiseSample` / `removeFranchiseSample` (10 leads, 6 franchisees, 6 locations, 7 months sales, invoices, audits; all `is_demo`). Buttons in the Franchise topbar
+- Routes: `/franchise` (tabs Overview | Pipeline | Franchisees | Onboarding | Royalties | Audits) and `/franchise/[id]` (franchisee profile: locations, agreements, checklist, invoices, audits, monthly + daily POS sales)
+- UI in `src/components/franchise/` — `use-franchise-data.ts` (loader + `today` state clock, passed as `ctx`), `metrics.ts` (KPIs, alerts, per-location summaries), `charts.tsx` (recharts, `--series-*` colours), one file per tab/dialog
+
 ---
 
 ## CRUD utilities

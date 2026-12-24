@@ -13,6 +13,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSkeletonHandoff } from "@/components/ui/skeleton-handoff";
 import { SellableItemsCard } from "@/components/dashboard/sellable-items-card";
 import { OwnerInsights } from "@/components/dashboard/owner-insights";
 
@@ -39,18 +41,27 @@ interface ExpiryAlerts {
   in5Days: number;
 }
 
-function StatCard({ label, value, sub, color, icon: Icon, href }: {
+function StatCard({ label, value, sub, color, icon: Icon, href, loading }: {
   label: string; value: string | number; sub?: string;
-  color?: string; icon?: React.ElementType; href?: string;
+  color?: string; icon?: React.ElementType; href?: string; loading?: boolean;
 }) {
+  const phase = useSkeletonHandoff(!!loading);
   const inner = (
     <div className="border rounded-xl p-5 bg-card h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs text-muted-foreground font-medium">{label}</span>
         {Icon && <Icon className="size-4 text-muted-foreground" />}
       </div>
-      <div className={cn("text-2xl font-bold tracking-tight flex-1", color)}>{value}</div>
-      {sub && <div className="text-xs text-muted-foreground mt-1">{sub}</div>}
+      {phase === "content" ? (
+        <div className="handoff-in flex-1 flex flex-col">
+          <div className={cn("text-2xl font-bold tracking-tight flex-1", color)}>{value}</div>
+          {sub && <div className="text-xs text-muted-foreground mt-1">{sub}</div>}
+        </div>
+      ) : (
+        <div className="flex-1 flex flex-col gap-2" aria-busy="true">
+          {phase === "skeleton" && <><Skeleton className="h-7 w-24" /><Skeleton className="h-3.5 w-32" /></>}
+        </div>
+      )}
     </div>
   );
   return href ? <Link href={href} className="block hover:opacity-90 transition-opacity">{inner}</Link> : inner;
@@ -92,7 +103,7 @@ export default function DashboardPage() {
         sb.from("kitchen_orders")
           .select("status")
           .eq("outlet_id", outletId)
-          .neq("status", "served"),
+          .in("status", ["new", "preparing", "ready"]),
         sb.from("orders")
           .select("id, order_number, table_number, type, source, total, status, payment_method, created_at")
           .eq("outlet_id", outletId)
@@ -214,6 +225,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             label="Today's Revenue"
+            loading={loading}
             value={loading ? "—" : `₹${stats.todayRevenue.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`}
             sub={`${stats.todayOrders} orders today`}
             color="text-emerald-600 dark:text-emerald-400"
@@ -221,6 +233,7 @@ export default function DashboardPage() {
           />
           <StatCard
             label="Active Kitchen Orders"
+            loading={loading}
             value={loading ? "—" : activeKitchen}
             sub={activeKitchen === 0 ? "All clear" : `${kitchen.ready} ready to serve`}
             color={activeKitchen > 0 ? "text-blue-600 dark:text-blue-400" : undefined}
@@ -229,6 +242,7 @@ export default function DashboardPage() {
           />
           <StatCard
             label="Customers"
+            loading={loading}
             value={loading ? "—" : stats.totalCustomers}
             sub="Registered in CRM"
             icon={Users}
@@ -236,6 +250,7 @@ export default function DashboardPage() {
           />
           <StatCard
             label="Menu Items"
+            loading={loading}
             value={loading ? "—" : stats.menuItems}
             sub="Across all categories"
             icon={BookOpen}
@@ -261,7 +276,14 @@ export default function DashboardPage() {
               </Link>
             </div>
             {loading ? (
-              <div className="py-12 text-center text-xs text-muted-foreground">Loading orders…</div>
+              <div className="divide-y">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <div key={i} className="flex items-center gap-4 px-5 py-3.5">
+                    <div className="flex-1 space-y-1.5"><Skeleton className="h-3.5 w-40" /><Skeleton className="h-3 w-24" /></div>
+                    <div className="space-y-1.5 flex flex-col items-end"><Skeleton className="h-3.5 w-14" /><Skeleton className="h-3 w-10" /></div>
+                  </div>
+                ))}
+              </div>
             ) : recentOrders.length === 0 ? (
               <div className="py-14 text-center text-sm text-muted-foreground">
                 <Clock className="size-8 mx-auto mb-2 opacity-30" />

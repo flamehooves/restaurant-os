@@ -9,8 +9,12 @@ import {
   Search, X, ChevronRight, Clock, Timer, UtensilsCrossed,
   ShoppingBag, Bike, QrCode, Monitor, TrendingUp,
   CheckCircle2, Circle, AlertCircle, ChevronDown,
-  User, Phone, CreditCard, Receipt, ArrowUpDown,
+  User, Phone, CreditCard, Receipt, ArrowUpDown, MessageSquareHeart,
 } from "lucide-react";
+import { useReviewQr } from "@/components/reviews/review-qr-dialog";
+import { VoidItemDialog, CancelOrderDialog, type VoidTarget } from "@/components/pos/adjust-dialogs";
+import { voidOrderItem, cancelOrder, getAdjustments, type Adjustment } from "@/lib/bill-adjustments";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { format, formatDistanceToNow, isToday, isYesterday, subDays, startOfDay } from "date-fns";
@@ -23,6 +27,9 @@ interface OrderItem {
   quantity: number;
   unit_price: number;
   total: number;
+  status?: string;        // 'active' | 'void' (migration 015)
+  void_reason?: string | null;
+  voided_by?: string | null;
 }
 
 interface KitchenOrderRef {
@@ -57,6 +64,8 @@ interface Order {
   payment_status: string;
   payment_method: string | null;
   notes: string | null;
+  refunded_amount?: number | null;
+  cancel_reason?: string | null;
   created_at: string;
   order_items: OrderItem[];
   kitchen_orders: KitchenOrderRef[];
@@ -152,7 +161,48 @@ function TimelineStep({
   );
 }
 
-function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) {
+function DetailPanel({ order, onClose, onReviewQr, reviewBusy, role, outletId, staffName, onChanged }: {
+  order: Order; onClose: () => void; onReviewQr?: () => void; reviewBusy?: boolean;
+  role: string | null; outletId: string; staffName: string;
+  /** Called after a void / cancel / refund so the page can reload this order */
+  onChanged: () => Promise<void>;
+}) {
+  const [voidTarget, setVoidTarget] = useState<VoidTarget | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [adjustments, setAdjustments] = useState<Adjustment[]>([]);
+  const isCancelled = order.status === "cancelled";
+  const isPaid = order.payment_status === "paid" || order.payment_status === "partially_refunded";
+  const activeItems = order.order_items.filter(i => i.status !== "void");
+  const voidItems = order.order_items.filter(i => i.status === "void");
+
+  useEffect(() => {
+    let cancelled = false;
+    getAdjustments(order.id).then(a => { if (!cancelled) setAdjustments(a); });
+    return () => { cancelled = true; };
+  }, [order.id, order.total, order.status]);
+
+  async function confirmVoid(v: { qty: number; reason: string; note: string; refundMethod?: string }) {
+    if (!voidTarget) return;
+    const res = await voidOrderItem({
+      orderId: order.id, outletId, item: voidTarget, qty: v.qty,
+      reason: v.reason, note: v.note, staffName, refundMethod: v.refundMethod,
+    });
+    if (res.error) { toast.error(res.error); return; }
+    toast.success(`${v.qty}× ${voidTarget.name} removed from ${order.order_number}`, {
+      description: isPaid && "previousTotal" in res ? `Refund ₹${(res.previousTotal - res.total).toFixed(0)} via ${v.refundMethod}` : undefined,
+    });
+    setVoidTarget(null);
+    await onChanged();
+  }
+
+  async function confirmCancel(v: { reason: string; note: string; refundMethod?: string }) {
+    const res = await cancelOrder({ orderId: order.id, outletId, reason: v.reason, note: v.note, staffName, refundMethod: v.refundMethod });
+    if (res.error) { toast.error(res.error); return; }
+    toast.success(`${order.order_number} cancelled`, { description: isPaid ? `Refund ₹${Number(order.total).toFixed(0)} via ${v.refundMethod}` : v.reason });
+    setCancelOpen(false);
+    await onChanged();
+  }
+
   const ko = order.kitchen_orders?.[0];
   const ts = order.table_sessions?.[0];
   const kTime = kitchenTime(order);
@@ -182,9 +232,16 @@ function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) 
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">{formatDate(order.created_at)}</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-muted transition-colors">
-            <X className="size-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            {order.payment_status === "paid" && onReviewQr && (
+              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={onReviewQr} disabled={reviewBusy}>
+                <MessageSquareHeart className="size-3.5 text-pink-500" /> Review QR
+              </Button>
+            )}
+            <button onClick={onClose} className="p-1.5 rounded-full hover:bg-muted transition-colors">
+              <X className="size-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto">
@@ -230,7 +287,7 @@ function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) 
           <div className="px-5 py-4 border-b">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Items</h3>
             <div className="space-y-2">
-              {order.order_items.map(item => (
+              {activeItems.map(item => (
                 <div key={item.id} className="flex items-center gap-3">
                   <span className="size-6 rounded-full bg-muted text-muted-foreground text-[12px] font-bold flex items-center justify-center shrink-0">
                     {item.quantity}
@@ -239,6 +296,30 @@ function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) 
                   <span className="text-xs font-semibold tabular-nums text-right shrink-0">
                     ₹{Number(item.total).toLocaleString("en-IN")}
                   </span>
+                  {!isCancelled && (
+                    <button
+                      onClick={() => setVoidTarget({ id: item.id, name: item.name, quantity: Number(item.quantity), unit_price: Number(item.unit_price) })}
+                      className="press-squash size-7 rounded-md flex items-center justify-center text-muted-foreground/60 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                      aria-label={`Remove ${item.name}`}
+                      title={isPaid ? "Remove & refund" : "Remove / void item"}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {voidItems.map(item => (
+                <div key={item.id} className="flex items-center gap-3 opacity-60">
+                  <span className="size-6 rounded-full border border-dashed text-[12px] font-bold flex items-center justify-center shrink-0">
+                    {item.quantity}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="text-sm line-through">{item.name}</span>
+                    <span className="block text-[12px] text-red-600 dark:text-red-400 truncate">
+                      Void · {item.void_reason ?? "removed"}{item.voided_by ? ` · ${item.voided_by}` : ""}
+                    </span>
+                  </span>
+                  <span className="text-xs tabular-nums line-through shrink-0">₹{Number(item.total).toLocaleString("en-IN")}</span>
                 </div>
               ))}
             </div>
@@ -320,10 +401,73 @@ function DetailPanel({ order, onClose }: { order: Order; onClose: () => void }) 
                 <span>Total</span>
                 <span className="tabular-nums">₹{Number(order.total).toLocaleString("en-IN")}</span>
               </div>
+              {Number(order.refunded_amount ?? 0) > 0 && (
+                <div className="flex justify-between text-red-600 dark:text-red-400 font-medium">
+                  <span>Refunded</span>
+                  <span className="tabular-nums">₹{Number(order.refunded_amount).toLocaleString("en-IN")}</span>
+                </div>
+              )}
             </div>
+
+            {isCancelled ? (
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
+                Cancelled{order.cancel_reason ? ` — ${order.cancel_reason}` : ""}
+              </div>
+            ) : (
+              <Button variant="outline" size="sm" className="w-full mt-4 h-9 text-xs text-red-600 hover:text-red-700 border-red-200 dark:border-red-900"
+                onClick={() => setCancelOpen(true)}>
+                {isPaid ? "Cancel & refund order…" : "Cancel order…"}
+              </Button>
+            )}
           </div>
+
+          {/* Adjustment history (audit trail) */}
+          {adjustments.length > 0 && (
+            <div className="px-5 py-4 border-t">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Changes to this bill</h3>
+              <div className="space-y-2.5">
+                {adjustments.map(a => (
+                  <div key={a.id} className="text-xs">
+                    <div className="flex justify-between gap-2">
+                      <span className="font-medium">
+                        {a.kind === "void_item" ? `Removed ${a.quantity}× ${a.item_name}` : a.kind === "cancel_order" ? "Order cancelled" : `Refunded via ${a.refund_method ?? "—"}`}
+                      </span>
+                      <span className={cn("tabular-nums shrink-0", a.kind === "refund" ? "text-red-600 dark:text-red-400 font-semibold" : "text-muted-foreground")}>
+                        {a.kind === "refund" ? "−" : ""}₹{Number(a.amount).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground">
+                      {a.reason}{a.note ? ` — ${a.note}` : ""}
+                      {a.kitchen_stage && a.kitchen_stage !== "new" ? ` · was ${a.kitchen_stage}` : ""}
+                      {" · "}{a.staff_name ?? "—"} · {format(new Date(a.created_at), "d MMM, h:mm a")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      <VoidItemDialog
+        open={!!voidTarget}
+        onOpenChange={(o) => { if (!o) setVoidTarget(null); }}
+        orderId={order.id}
+        item={voidTarget}
+        role={role}
+        paid={isPaid}
+        onConfirm={confirmVoid}
+      />
+      <CancelOrderDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title={`Cancel ${order.order_number}`}
+        role={role}
+        startedInKitchen={!!ko?.accepted_at}
+        paid={isPaid}
+        total={Number(order.total)}
+        onConfirm={confirmCancel}
+      />
     </div>
   );
 }
@@ -338,8 +482,17 @@ type SourceFilter = "all" | "pos" | "qr";
 
 const PAGE_SIZE = 40;
 
+// `*` so void / refund columns (migration 015) are included when they exist
+const ORDER_SELECT = `
+  *,
+  order_items(*),
+  kitchen_orders(id, accepted_at, ready_at, served_at),
+  table_sessions(id, occupied_at, first_served_at, vacated_at)
+`;
+
 export default function OrdersPage() {
-  const { outletId } = useOrg();
+  const { outletId, orgId, role, staffName } = useOrg();
+  const reviewQr = useReviewQr();
 
   const [orders, setOrders]           = useState<Order[]>([]);
   const [loading, setLoading]         = useState(true);
@@ -383,15 +536,7 @@ export default function OrdersPage() {
 
     let q = sb
       .from("orders")
-      .select(`
-        id, order_number, type, source, status,
-        table_number, customer_name, customer_phone, cashier_name,
-        subtotal, tax_amount, discount_amount, tip, total,
-        payment_status, payment_method, notes, created_at,
-        order_items(id, name, quantity, unit_price, total),
-        kitchen_orders(id, accepted_at, ready_at, served_at),
-        table_sessions(id, occupied_at, first_served_at, vacated_at)
-      `)
+      .select(ORDER_SELECT)
       .eq("outlet_id", outletId)
       .neq("status", "draft")          // exclude open table tabs
       .order("created_at", { ascending: false })
@@ -756,7 +901,30 @@ export default function OrdersPage() {
       </div>
 
       {/* Detail panel */}
-      {selected && <DetailPanel order={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <DetailPanel
+          order={selected}
+          onClose={() => setSelected(null)}
+          role={role}
+          outletId={outletId}
+          staffName={staffName}
+          onChanged={async () => {
+            const { data } = await createClient().from("orders").select(ORDER_SELECT).eq("id", selected.id).single();
+            if (!data) return;
+            const fresh = data as unknown as Order;
+            setSelected(fresh);
+            setOrders(prev => prev.map(o => o.id === fresh.id ? fresh : o));
+          }}
+          reviewBusy={reviewQr.creating}
+          onReviewQr={() => {
+            void reviewQr.openFor({
+              orgId, outletId, orderId: selected.id,
+              orderNumber: selected.order_number, tableNumber: selected.table_number,
+            });
+          }}
+        />
+      )}
+      {reviewQr.dialog}
     </div>
   );
 }

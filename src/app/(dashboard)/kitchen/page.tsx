@@ -9,14 +9,22 @@ import { cn } from "@/lib/utils";
 import { Clock, QrCode, Monitor, ChefHat, CheckCheck, AlertTriangle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { VelocityBar } from "@/components/ui/velocity-bar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSkeletonHandoff } from "@/components/ui/skeleton-handoff";
 import { toast } from "sonner";
 
-interface KOItem { id: string; name: string; quantity: number; variant?: string; notes?: string; is_ready?: boolean; ready_at?: string; }
+interface KOItem { id: string; name: string; quantity: number; variant?: string; notes?: string; is_ready?: boolean; ready_at?: string; is_void?: boolean; }
 interface KO {
   id: string; order_id?: string; order_number: string; table_name: string; source: string;
-  status: "new" | "preparing" | "ready" | "served"; customer_name?: string;
+  status: "new" | "preparing" | "ready" | "served" | "cancelled"; customer_name?: string;
   priority: string; created_at: string; accepted_at?: string; ready_at?: string; served_at?: string;
   kitchen_order_items: KOItem[];
+}
+
+/** Drop voided lines (migration 015) so the kitchen only sees what still needs cooking */
+function liveTicket(ko: KO): KO {
+  return { ...ko, kitchen_order_items: (ko.kitchen_order_items ?? []).filter(i => !i.is_void) };
 }
 
 function formatElapsed(ms: number) {
@@ -42,7 +50,7 @@ function OrderCard({
   togglingItems: Set<string>;
   onToggleItem: (order: KO, item: KOItem, ready: boolean) => void;
 }) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -96,12 +104,11 @@ function OrderCard({
             <span>Items ready</span>
             <span className="font-mono">{readyCount}/{totalItems}</span>
           </div>
-          <div className="h-1 rounded-full bg-foreground/10 overflow-hidden">
-            <div
-              className="h-full bg-emerald-500 transition-all"
-              style={{ width: `${(readyCount / totalItems) * 100}%` }}
-            />
-          </div>
+          <VelocityBar
+            value={readyCount} max={totalItems}
+            className="h-1.5 bg-foreground/10" fillClassName="bg-emerald-500"
+            ariaLabel="Items ready"
+          />
         </div>
       )}
 
@@ -181,6 +188,8 @@ const STATUS_COLS = [
 export default function KitchenPage() {
   const { outletId } = useOrg();
   const [orders, setOrders] = useState<KO[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const phase = useSkeletonHandoff(!loaded);
   const [servedToday, setServedToday] = useState(0);
   // Track which cards are mid-flight — ref is synchronous (safe in concurrent mode)
   const advancingRef = useRef<Set<string>>(new Set());
@@ -197,11 +206,12 @@ export default function KitchenPage() {
       .from("kitchen_orders")
       .select("*, kitchen_order_items(*)")
       .eq("outlet_id", outletId)
-      .neq("status", "served")
+      .in("status", ["new", "preparing", "ready"])
       .order("created_at", { ascending: true })
       .then(({ data, error }) => {
+        setLoaded(true);
         if (error) { toast.error("Failed to load kitchen orders"); return; }
-        setOrders((data ?? []) as KO[]);
+        setOrders(((data ?? []) as KO[]).map(liveTicket));
       });
 
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -232,7 +242,7 @@ export default function KitchenPage() {
           setOrders(prev => {
             // Guard against duplicates (e.g. from React Strict Mode double-mount)
             if (prev.some(o => o.id === data.id)) return prev;
-            return [...prev, data as KO];
+            return [...prev, liveTicket(data as KO)];
           });
           const ko = data as KO;
           toast.success(`New order: ${ko.table_name}`, {
@@ -248,6 +258,14 @@ export default function KitchenPage() {
         filter: `outlet_id=eq.${outletId}`,
       }, (payload) => {
         const updated = payload.new as KO;
+        if (updated.status === "cancelled") {
+          setOrders(prev => {
+            const gone = prev.find(o => o.id === updated.id);
+            if (gone) toast.warning(`${gone.table_name} — order cancelled`, { description: "Stop cooking this ticket" });
+            return prev.filter(o => o.id !== updated.id);
+          });
+          return;
+        }
         if (updated.status === "served") {
           setOrders(prev => prev.filter(o => o.id !== updated.id));
           // Only count if we didn't already count it in our own optimistic update
@@ -271,12 +289,19 @@ export default function KitchenPage() {
         table: "kitchen_order_items",
       }, (payload) => {
         const item = payload.new as KOItem & { kitchen_order_id: string };
-        setOrders(prev => prev.map(o =>
-          o.id === item.kitchen_order_id
-            ? { ...o, kitchen_order_items: o.kitchen_order_items.map(i =>
-                i.id === item.id ? { ...i, is_ready: item.is_ready, ready_at: item.ready_at } : i) }
-            : o
-        ));
+        setOrders(prev => prev.map(o => {
+          if (o.id !== item.kitchen_order_id) return o;
+          const before = o.kitchen_order_items.find(i => i.id === item.id);
+          if (item.is_void) {
+            if (before) toast.warning(`${o.table_name}: ${before.quantity}× ${before.name} cancelled`);
+            return { ...o, kitchen_order_items: o.kitchen_order_items.filter(i => i.id !== item.id) };
+          }
+          if (before && item.quantity < before.quantity) {
+            toast.warning(`${o.table_name}: ${before.name} reduced to ${item.quantity}`);
+          }
+          return { ...o, kitchen_order_items: o.kitchen_order_items.map(i =>
+            i.id === item.id ? { ...i, is_ready: item.is_ready, ready_at: item.ready_at, quantity: item.quantity } : i) };
+        }));
       })
       .subscribe();
 
@@ -462,8 +487,17 @@ export default function KitchenPage() {
                     </span>
                   )}
                 </div>
-                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-                  {colOrders.length === 0 ? (
+                <div className={cn("flex-1 overflow-y-auto space-y-3 pr-1", phase === "content" && "handoff-in")}>
+                  {phase !== "content" ? (
+                    phase === "skeleton" && Array.from({ length: col.key === "new" ? 2 : 1 }, (_, i) => (
+                      <div key={i} className="border rounded-xl bg-card p-4 space-y-3" aria-busy="true">
+                        <div className="flex justify-between"><Skeleton className="h-4 w-20" /><Skeleton className="h-3 w-10" /></div>
+                        <Skeleton className="h-1.5 w-full" />
+                        <div className="space-y-2"><Skeleton className="h-3.5 w-3/4" /><Skeleton className="h-3.5 w-1/2" /><Skeleton className="h-3.5 w-2/3" /></div>
+                        <Skeleton className="h-8 w-full" />
+                      </div>
+                    ))
+                  ) : colOrders.length === 0 ? (
                     <div className="h-full flex items-center justify-center text-xs text-muted-foreground/40 border-2 border-dashed rounded-xl p-8">
                       No orders
                     </div>
