@@ -3,95 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
-import {
-  LayoutDashboard, ShoppingCart, Package, BookOpen, BarChart3,
-  Truck, Building2, Users, Settings, ChevronDown,
-  Store, UtensilsCrossed,
-  ChefHat, Star, Megaphone, ClipboardList, Trash2, MessageSquareHeart,
-} from "lucide-react";
+import { ChevronDown, Store, UtensilsCrossed, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/contexts/org-context";
-import { ROLE_LABELS, ROLE_COLORS, type Permission } from "@/hooks/use-role";
+import { ROLE_LABELS, ROLE_COLORS, useRole } from "@/hooks/use-role";
+import { visibleNav, navLabel, isActive } from "@/lib/nav";
 import { getOutlets } from "@/lib/crud";
 import Image from "next/image";
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ElementType;
-  badge?: string;
-  permission: Permission;
-}
-
-interface NavGroup {
-  section: string;
-  items: NavItem[];
-}
-
-const NAV: NavGroup[] = [
-  {
-    section: "Workspace",
-    items: [
-      { label: "Dashboard",      href: "/dashboard", icon: LayoutDashboard, permission: "dashboard" },
-      { label: "POS",            href: "/pos",       icon: ShoppingCart,    permission: "pos",    badge: "Live" },
-      { label: "Kitchen",        href: "/kitchen",   icon: ChefHat,         permission: "kitchen" },
-      { label: "Order History",  href: "/orders",    icon: ClipboardList,   permission: "orders" },
-    ],
-  },
-  {
-    section: "Operations",
-    items: [
-      { label: "Inventory",   href: "/inventory",  icon: Package,  permission: "inventory" },
-      { label: "Waste Log",   href: "/waste",       icon: Trash2,   permission: "inventory" },
-      { label: "Recipes",     href: "/recipes",     icon: ChefHat,  permission: "menu" },
-      { label: "Menu",        href: "/menu",        icon: BookOpen, permission: "menu" },
-      { label: "Tables & QR", href: "/tables",      icon: Store,    permission: "tables" },
-      { label: "Suppliers",   href: "/suppliers",   icon: Truck,    permission: "suppliers" },
-    ],
-  },
-  {
-    section: "Business",
-    items: [
-      { label: "Reports",   href: "/reports",   icon: BarChart3,  permission: "reports" },
-      { label: "Franchise", href: "/franchise", icon: Building2,  permission: "franchise" },
-      { label: "Marketing", href: "/marketing", icon: Megaphone,  permission: "marketing" },
-    ],
-  },
-  {
-    section: "People",
-    items: [
-      { label: "Staff",     href: "/staff",     icon: Users, permission: "staff" },
-      { label: "Customers", href: "/customers", icon: Star,  permission: "customers" },
-      { label: "Reviews",   href: "/reviews",   icon: MessageSquareHeart, permission: "reviews" },
-    ],
-  },
-  {
-    section: "System",
-    items: [
-      { label: "Settings", href: "/settings", icon: Settings, permission: "settings" },
-    ],
-  },
-];
-
-const ALL_PERMISSIONS: Permission[] = [
-  "dashboard", "pos", "kitchen", "orders", "inventory", "menu", "tables",
-  "suppliers", "reports", "franchise", "marketing", "staff", "customers", "reviews", "settings",
-];
-
-const ROLE_ACCESS: Record<string, Permission[]> = {
-  owner:               ALL_PERMISSIONS,
-  manager:             ALL_PERMISSIONS.filter(p => p !== "settings"),
-  cashier:             ["dashboard", "pos", "kitchen", "orders", "tables"],
-  chef:                ["kitchen"],
-  inventory_manager:   ["dashboard", "inventory", "menu", "suppliers"],
-  marketing_manager:   ["dashboard", "orders", "marketing", "customers", "reviews", "reports"],
-};
 
 interface OutletRow { id: string; name: string; }
 
 export function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
-  const { staffName, role, orgId, outletId, orgName, orgLogo } = useOrg();
+  const { staffName, role, orgId, outletId, orgName, orgLogo, businessType } = useOrg();
+  const { permissions } = useRole();
   const [outlets, setOutlets] = useState<OutletRow[]>([]);
   const [selectedOutletId, setSelectedOutletId] = useState(outletId);
   const [outletOpen, setOutletOpen] = useState(false);
@@ -106,7 +31,6 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
 
   const currentOutlet = outlets.find(o => o.id === selectedOutletId) ?? outlets[0];
 
-  const allowed = ROLE_ACCESS[role] ?? ROLE_ACCESS.cashier;
   const initials = staffName
     .split(" ")
     .map(w => w[0])
@@ -171,9 +95,8 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
 
       {/* ── Navigation ── */}
       <nav className="flex-1 overflow-y-auto py-2 px-2">
-        {NAV.map(group => {
-          const visible = group.items.filter(item => allowed.includes(item.permission));
-          if (!visible.length) return null;
+        {visibleNav(permissions, businessType).map(group => {
+          const visible = group.items;
           return (
             <div key={group.section} className="mb-4">
               <p className="px-2 mb-1 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground/60">
@@ -181,7 +104,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
               </p>
               {visible.map(item => {
                 const Icon = item.icon;
-                const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                const active = isActive(pathname, item.href);
                 return (
                   <Link
                     key={item.href}
@@ -195,7 +118,8 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
                     )}
                   >
                     <Icon className="size-3.5 shrink-0" />
-                    <span className="flex-1 text-xs">{item.label}</span>
+                    <span className="flex-1 text-xs">{navLabel(item, businessType)}</span>
+                    {item.fullscreen && <ExternalLink className="size-3 text-muted-foreground/60" aria-label="Opens full screen" />}
                     {item.badge && (
                       <span className="text-[12px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded">
                         {item.badge}

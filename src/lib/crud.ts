@@ -138,6 +138,8 @@ export interface MenuItemPayload {
   image_url?: string;
   is_available?: boolean;
   is_popular?: boolean;
+  /** Prep station (migration 016), e.g. "Tea"; null = no prep */
+  station?: string | null;
 }
 
 export async function getMenuItems(orgId: string) {

@@ -130,6 +130,33 @@ Run `supabase/migrations/015_bill_adjustments.sql` (adds `order_items.status`/`v
 - **POS table picker** (`src/components/pos/table-picker.tsx`): every table drawn with `TableGraphic` in its status colour, count per status, occupied minutes; ⋮ menu on non-occupied tables to mark Available / Reserved / Inactive. Tables page opens on the Floor view
 - **Service queue** (`src/lib/service-queue.ts` `useServiceQueue`, UI `src/components/pos/service-queue.tsx`): today's kitchen tickets by channel (dine-in incl. QR / takeaway / delivery) and stage (in kitchen / ready-waiting / handed over), live via realtime. Hand-over sets `kitchen_orders.status='served'` + `served_at` — labelled "Mark served" / "Handed to customer" / "Picked up by rider", with Undo. Opened from the POS "Queue" button (badge = ready & waiting) and the dashboard Service queue card
 
+### Station screen (tea master)
+Route `/station` (`(display)/station/page.tsx`, no sidebar, login required). Needs migration `016_stations_servers_teashop.sql` (shows a "run migration 016" notice and falls back to all items without it).
+- Stations = distinct `menu_items.station` for the org (+ "All"); choice saved in localStorage `restos.station` (default: staff `station` → saved → first). No stations → empty state linking to /menu
+- Shows today's `new`/`preparing` tickets' not-ready, non-void lines for the station. Lines with NULL station need no prep and are never shown (nor counted for ticket completion)
+- **By item** (default): one tile per item name with pending total, oldest wait (amber > 5 min, red > 10 min), stepper, "Done N" / "Done all". **By order**: ticket cards, tap a line to toggle done
+- Done is FIFO across tickets (`planDone`): whole lines get `is_ready`; a partly consumed line is split — its quantity is reduced and a new ready row (copy of the line, quantity N) is inserted, so totals never change
+- Ticket rules (`settleTickets`, checked in the DB across all stations): all prep lines ready → `served` (+ `served_at`, fills `accepted_at`/`ready_at`) when `stationDoneAction = "served"` (tea shops), else `ready`; first line done on a `new` ticket → `preparing`
+- Undo (toast action) sets the rows back to pending and restores ticket status; split rows stay as a separate pending row (no DELETE needed)
+- Live: realtime on `kitchen_order_items` + `kitchen_orders` → debounced refetch, 15 s poll; new items highlight, optional beep (`restos.station.sound`), vibrate. Screen wake lock while open
+- Logic `src/lib/stations.ts`; UI `src/components/station/` (`StationScreen` is presentational, data via props)
+
+### Servers, tea-shop mode, mobile layout (migration 016)
+Run `supabase/migrations/016_stations_servers_teashop.sql`: `organizations.business_type` (restaurant | tea_shop) + `station_done_action`, `menu_items.station`, `kitchen_order_items.station` (filled by trigger `set_kitchen_item_station` from the menu item name), `orders.server_id/server_name`, `staff.station`, `kitchen_orders.token_number`.
+- **Roles**: `server` (waiter → `/waiter`: tables, add items, send to kitchen, "To serve" list; never bills) and `station` (tea master / station cook → `/station`). `ROLE_HOME` in `use-role.ts`; login redirects there; `RoleGuard` (`components/layout/role-guard.tsx`) bounces a role off screens it can't use. Login page has an Owner / Staff switch — staff first sign-up uses the invited email
+- **Navigation**: one config in `src/lib/nav.ts` (`visibleNav`, `bottomTabs`, per business type `only` / `labelFor`) used by the sidebar and the mobile `BottomNav` (`components/layout/bottom-nav.tsx`, `lg:hidden`, 4 tabs + More → drawer). `main` reserves bottom padding on mobile
+- **Tea-shop mode** (Settings → Organization → Business type, owner only): `/pos` renders `TeaCounter` (`components/pos/tea-counter.tsx`) — tap tiles, Cash/UPI, daily token number; items with a station go to that station, items without one are marked ready/served at billing. Tables, Kitchen, Recipes, Waste, Marketing, Reviews hidden
+- **Restaurant POS on phones**: cart becomes a full-screen sheet opened from a sticky bottom bar
+- Menu item form has a **Prep station** field (free text with suggestions)
+
+### TV order display
+Route `/display` (`(display)/display/page.tsx`, no sidebar, login required). Read-only: never writes to the DB.
+- Columns **Received** (new) → **Preparing** (per-station chips from `kitchen_order_items.station` + `is_ready`; NULL station = "Kitchen") → **Ready — please collect** (biggest). Number = `token_number`, else digits of `order_number`; channel label/icon per tile (table name / Takeaway / DELIVERY)
+- Data: `src/components/display/use-display-tickets.ts` — today's tickets (`select *` so it works before migration 016), void lines/cancelled/fully-voided dropped; realtime on `kitchen_orders` (outlet filter) + `kitchen_order_items` → 300 ms debounced refetch, 20 s poll. Served tickets this screen watched linger ~6 s as "Collected"; newly-ready tiles pulse 8 s (+ optional Web Audio chime)
+- Moves between columns use the View Transitions API (`view-transition.ts`, unique `view-transition-name` per tile) with a CSS enter-animation fallback; all motion off under `prefers-reduced-motion`
+- UI: `OrderStatusBoard` (`order-status-board.tsx`) is presentational (tickets via props); `OrderStatusScreen` wires `useOrg` + the hook. Settings popover (auto-hiding controls after 3 s idle): theme, text size S/M/L, hide Received, pickup-counter mode (takeaway + delivery only), chime, full screen ("Expand", cursor hidden when idle), Back to POS
+- Themes (`display-themes.css`, CSS variables on `[data-display-theme]`): midnight, daylight, chalkboard, neon, masala, contrast. Saved in localStorage `restos.display.theme` (other settings: `restos.display.settings`); `?theme=<id>` in the URL overrides. Numerals sized in container-query units per column density, capped to fit 4 digits
+
 ---
 
 ## Franchise module

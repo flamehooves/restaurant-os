@@ -25,6 +25,7 @@ import { printReceipt } from "@/lib/print-receipt";
 import { useReviewQr } from "@/components/reviews/review-qr-dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TablePicker } from "@/components/pos/table-picker";
+import { TeaCounter } from "@/components/pos/tea-counter";
 import { ServiceQueuePanel } from "@/components/pos/service-queue";
 import { useServiceQueue } from "@/lib/service-queue";
 import { TABLE_STATUS } from "@/lib/table-status";
@@ -74,7 +75,7 @@ function ItemCard({ item, inCart, onAdd }: {
           #{item.itemCode}
         </span>
         {item.tags?.includes("popular") && (
-          <span className="absolute top-1.5 right-1.5 text-[11px] bg-amber-400/90 text-amber-950 px-1.5 py-0.5 rounded-full font-semibold backdrop-blur-sm">
+          <span className="absolute top-1.5 right-1.5 text-[11px] bg-amber-400/90 text-amber-950 px-1.5 py-0.5 rounded-full font-semibold backdrop-blur-sm whitespace-nowrap">
             Popular
           </span>
         )}
@@ -97,7 +98,13 @@ function ItemCard({ item, inCart, onAdd }: {
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
+/** Tea shops get the one-tap counter; restaurants the full POS (tables, tabs, kitchen) */
 export default function POSPage() {
+  const { businessType } = useOrg();
+  return businessType === "tea_shop" ? <TeaCounter /> : <RestaurantPOS />;
+}
+
+function RestaurantPOS() {
   const { outletId, orgId, staffName, orgName, orgLogo, role } = useOrg();
   const reviewQr = useReviewQr();
 
@@ -133,6 +140,7 @@ export default function POSPage() {
   const [voidTarget, setVoidTarget] = useState<VoidTarget | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const queue = useServiceQueue(outletId);
 
   // ── Customer ──
@@ -323,6 +331,7 @@ export default function POSPage() {
     if (error || !draft) { toast.error("Failed to open tab"); setSubmitting(false); return; }
     setDraftOrder(draft);
     setCart([]);
+    setMobileCartOpen(false);
     setTables(prev => prev.map(t => t.id === selectedTableId ? { ...t, status: "occupied", occupied_since: new Date().toISOString() } : t));
     toast.success(`Tab opened for Table ${selectedTable}`, {
       description: `${draft.items.length} item(s) sent to kitchen · ₹${draft.total.toFixed(0)}`,
@@ -642,6 +651,7 @@ export default function POSPage() {
   }
 
   function resetAll() {
+    setMobileCartOpen(false);
     setCart([]); setDiscount(0); setTip(0);
     setSelectedTable(null); setSelectedTableId(null);
     setDraftOrder(null); setCustomerPhone(""); setCustomerName(""); setMatchedCustomer(null);
@@ -683,7 +693,7 @@ export default function POSPage() {
       {/* ── Left: Menu ── */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <div className="h-14 flex items-center gap-3 px-4 border-b bg-background shrink-0">
+        <div className="min-h-14 py-2 flex flex-wrap items-center gap-2 lg:gap-3 px-3 lg:px-4 border-b bg-background shrink-0">
           <SegmentedControl
             ariaLabel="Order type"
             value={orderType}
@@ -719,7 +729,7 @@ export default function POSPage() {
               <span className="text-muted-foreground tabular-nums hidden xl:inline">· {queue.counts.inKitchen} cooking</span>
             )}
           </button>
-          <div className="flex-1 relative ml-auto max-w-64">
+          <div className="relative basis-full sm:basis-auto sm:flex-1 sm:ml-auto sm:max-w-64">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search or item code (#101)..." className="pl-8 h-8 text-xs" />
@@ -743,7 +753,7 @@ export default function POSPage() {
         </div>
 
         {/* Menu grid */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-3 lg:p-4 pb-20 lg:pb-4">
           {menuLoading ? (
             <div className="flex items-center justify-center h-full text-xs text-muted-foreground">Loading menu…</div>
           ) : filteredItems.length === 0 ? (
@@ -781,8 +791,26 @@ export default function POSPage() {
         </div>
       </div>
 
-      {/* ── Right: Cart / Tab ── */}
-      <div className="w-72 xl:w-80 flex flex-col border-l bg-card shrink-0">
+      {/* Mobile: sticky bar that opens the order sheet */}
+      {(cart.length > 0 || hasDraft) && !mobileCartOpen && (
+        <button
+          onClick={() => setMobileCartOpen(true)}
+          className="lg:hidden fixed inset-x-3 z-30 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] h-12 rounded-xl bg-foreground text-background shadow-lg flex items-center justify-between px-4 text-sm font-semibold press-squash"
+        >
+          <span>
+            {hasDraft ? `Table ${draftOrder.table_number}` : "View order"}
+            {cart.length > 0 && ` · ${cart.reduce((n, i) => n + i.quantity, 0)} new`}
+          </span>
+          <span className="tabular-nums">₹{((draftOrder?.total ?? 0) + cartSubtotal).toFixed(0)} →</span>
+        </button>
+      )}
+
+      {/* ── Right: Cart / Tab — side panel on lg+, full-screen sheet on mobile ── */}
+      <div className={cn(
+        "flex-col bg-card",
+        "lg:flex lg:static lg:w-72 xl:w-80 lg:border-l lg:shrink-0",
+        mobileCartOpen ? "flex fixed inset-0 z-40 pb-[env(safe-area-inset-bottom)]" : "hidden"
+      )}>
 
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3.5 border-b shrink-0">
@@ -791,17 +819,22 @@ export default function POSPage() {
               {hasDraft ? `Table ${draftOrder.table_number}` : "Current Order"}
             </h2>
             {hasDraft && (
-              <span className="text-[12px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 px-1.5 py-0.5 rounded-full">
+              <span className="text-[12px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 px-1.5 py-0.5 rounded-full whitespace-nowrap">
                 Open Tab
               </span>
             )}
           </div>
-          {(cart.length > 0 || hasDraft) && (
-            <button onClick={() => { setCart([]); if (!hasDraft) resetAll(); }}
-              className="text-muted-foreground hover:text-red-500 transition-colors">
-              <X className="size-3.5" />
+          <div className="flex items-center gap-1">
+            {(cart.length > 0 || hasDraft) && (
+              <button onClick={() => { setCart([]); if (!hasDraft) resetAll(); }}
+                className="text-muted-foreground hover:text-red-500 transition-colors p-1" aria-label="Clear order">
+                <X className="size-3.5" />
+              </button>
+            )}
+            <button onClick={() => setMobileCartOpen(false)} className="lg:hidden text-xs font-medium px-2 py-1 rounded-md border">
+              Back to menu
             </button>
-          )}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto">

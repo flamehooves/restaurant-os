@@ -2,13 +2,15 @@
 
 import { SidebarProvider, useSidebar } from "./sidebar-context";
 import { Sidebar } from "./sidebar";
+import { BottomNav } from "./bottom-nav";
+import { RoleGuard } from "./role-guard";
 import { cn } from "@/lib/utils";
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { open, setOpen } = useSidebar();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       {/* Backdrop — mobile/tablet only */}
       {open && (
         <div
@@ -27,9 +29,12 @@ function Shell({ children }: { children: React.ReactNode }) {
         <Sidebar onClose={() => setOpen(false)} />
       </div>
 
-      <main className="flex-1 flex flex-col overflow-hidden min-w-0">
+      {/* Bottom padding leaves room for the mobile tab bar */}
+      <main className="flex-1 flex flex-col overflow-hidden min-w-0 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         {children}
       </main>
+      <BottomNav />
+      <RoleGuard />
     </div>
   );
 }

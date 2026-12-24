@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ROLE_LABELS, ROLE_COLORS } from "@/hooks/use-role";
+import { BusinessTypeCard } from "@/components/settings/business-type-card";
 
 const SECTIONS = [
   { id: "org",           label: "Organization",     icon: Building2 },
@@ -57,7 +58,7 @@ const TIER_COLORS: Record<string, string> = {
   platinum: "text-violet-600 dark:text-violet-400",
 };
 
-const ROLES = ["owner", "manager", "cashier", "chef", "inventory_manager", "marketing_manager"];
+const ROLES = ["owner", "manager", "cashier", "server", "chef", "station", "inventory_manager", "marketing_manager"];
 
 // ─────────────────────────────────────────────
 // Org Profile Section
@@ -335,7 +336,7 @@ function TeamSection() {
                     ))}
                   </select>
                 ) : (
-                  <span className={cn("text-[12px] px-1.5 py-0.5 rounded-full font-medium", ROLE_COLORS[member.role])}>
+                  <span className={cn("text-[12px] px-1.5 py-0.5 rounded-full font-medium whitespace-nowrap", ROLE_COLORS[member.role])}>
                     {ROLE_LABELS[member.role] ?? member.role}
                   </span>
                 )}
@@ -410,7 +411,7 @@ function TeamSection() {
                     Role: {ROLE_LABELS[inv.role] ?? inv.role} · Expires {new Date(inv.expires_at).toLocaleDateString()}
                   </p>
                 </div>
-                <span className="text-[12px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded-full">
+                <span className="text-[12px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded-full whitespace-nowrap">
                   Pending
                 </span>
                 {isOwner && (
@@ -739,10 +740,10 @@ export default function SettingsPage() {
     <div className="flex flex-col h-full overflow-hidden">
       <Topbar title="Settings" subtitle="Organization configuration and preferences" />
 
-      <div className="flex h-full overflow-hidden">
-        {/* Sidebar */}
-        <div className="w-52 shrink-0 border-r bg-muted/20 overflow-y-auto">
-          <nav className="p-2 space-y-0.5 pt-3">
+      <div className="flex flex-col md:flex-row h-full overflow-hidden">
+        {/* Section nav: horizontal chips on mobile, side list on md+ */}
+        <div className="md:w-52 shrink-0 border-b md:border-b-0 md:border-r bg-muted/20 overflow-x-auto md:overflow-y-auto">
+          <nav className="p-2 flex md:block gap-1 md:space-y-0.5 md:pt-3">
             {SECTIONS.map(s => {
               const Icon = s.icon;
               return (
@@ -750,7 +751,7 @@ export default function SettingsPage() {
                   key={s.id}
                   onClick={() => setActiveSection(s.id)}
                   className={cn(
-                    "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors",
+                    "md:w-full shrink-0 whitespace-nowrap flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors",
                     activeSection === s.id
                       ? "bg-foreground text-background"
                       : "text-muted-foreground hover:bg-muted"
@@ -765,9 +766,9 @@ export default function SettingsPage() {
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 md:p-6">
 
-          {activeSection === "org" && <OrgSection />}
+          {activeSection === "org" && <><BusinessTypeCard /><OrgSection /></>}
 
           {activeSection === "team" && <TeamSection />}
 

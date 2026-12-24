@@ -17,7 +17,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 
-const ROLES = ["owner", "manager", "cashier", "chef", "inventory_manager", "marketing_manager"];
+const ROLES = ["owner", "manager", "cashier", "server", "chef", "station", "inventory_manager", "marketing_manager"];
 
 interface StaffMember {
   id: string; name: string; role: string; email: string | null;
@@ -202,7 +202,7 @@ export default function StaffPage() {
                             {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                           </select>
                         ) : (
-                          <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full", ROLE_COLORS[member.role])}>
+                          <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap", ROLE_COLORS[member.role])}>
                             {ROLE_LABELS[member.role] ?? member.role}
                           </span>
                         )}
@@ -211,7 +211,7 @@ export default function StaffPage() {
                         {format(new Date(member.created_at), "MMM yyyy")}
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <span className={cn("inline-flex items-center gap-1 text-[12px] font-medium px-2 py-0.5 rounded-full",
+                        <span className={cn("inline-flex items-center gap-1 text-[12px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap",
                           member.is_active
                             ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
                             : "bg-muted text-muted-foreground"
@@ -252,7 +252,7 @@ export default function StaffPage() {
                       {ROLE_LABELS[inv.role] ?? inv.role} · Expires {format(new Date(inv.expires_at), "MMM d")}
                     </p>
                   </div>
-                  <span className="text-[12px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-0.5 rounded-full">Pending</span>
+                  <span className="text-[12px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-0.5 rounded-full whitespace-nowrap">Pending</span>
                   {isOwner && (
                     <button onClick={() => handleCancelInvite(inv.id)} className="text-muted-foreground hover:text-destructive transition-colors">
                       <X className="size-3.5" />

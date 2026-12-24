@@ -15,6 +15,12 @@ interface OrgData {
   // Branding
   orgName: string;
   orgLogo: string | null;
+  /** 'restaurant' (full) or 'tea_shop' (simple counter) — migration 016 */
+  businessType: "restaurant" | "tea_shop";
+  /** What a station's "Done" does: 'ready' (to the pass) or 'served' (handed out) */
+  stationDoneAction: "ready" | "served";
+  /** Default prep station for 'station' staff (e.g. "Tea") */
+  staffStation: string | null;
 }
 
 const OrgContext = createContext<OrgData | null>(null);
@@ -38,7 +44,7 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
 
       let { data: staff } = await supabase
         .from("staff")
-        .select("id, organization_id, outlet_id, name, role, email")
+        .select("*")
         .eq("id", user.id)
         .single();
 
@@ -46,7 +52,7 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
         await setupOrganization(user.id, user.email ?? "owner@restos.in");
         const { data: fresh } = await supabase
           .from("staff")
-          .select("id, organization_id, outlet_id, name, role, email")
+          .select("*")
           .eq("id", user.id)
           .single();
         staff = fresh;
@@ -56,7 +62,7 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
         // Fetch org name + logo alongside staff
         const { data: orgRow } = await supabase
           .from("organizations")
-          .select("name, logo_url")
+          .select("*")
           .eq("id", staff.organization_id)
           .single();
 
@@ -70,6 +76,9 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
           userEmail:  user.email ?? "",
           orgName:    (orgRow?.name as string) ?? "My Restaurant",
           orgLogo:    (orgRow?.logo_url as string) ?? null,
+          businessType: orgRow?.business_type === "tea_shop" ? "tea_shop" : "restaurant",
+          stationDoneAction: orgRow?.station_done_action === "served" || orgRow?.business_type === "tea_shop" ? "served" : "ready",
+          staffStation: (staff.station as string | null) ?? null,
         });
       }
       setLoading(false);

@@ -26,12 +26,16 @@ interface Item {
   id: string; category_id: string; item_code: number; name: string;
   description: string | null; price: number; image_url: string | null;
   is_available: boolean; is_popular: boolean;
+  station?: string | null;
 }
 
 const BLANK = {
   category_id: "", item_code: 0, name: "", description: "",
-  price: 0, image_url: "", is_available: true, is_popular: false,
+  price: 0, image_url: "", is_available: true, is_popular: false, station: "",
 };
+
+/** Suggested prep stations (migration 016) — free text, these are just shortcuts */
+const STATION_SUGGESTIONS = ["Tea", "Coffee", "Dosa", "Juice", "Grill", "Tandoor", "Wok", "Bar", "Desserts"];
 
 const UNSPLASH_KEY = process.env.NEXT_PUBLIC_UNSPLASH_ACCESS_KEY ?? "";
 
@@ -257,6 +261,7 @@ export default function MenuPage() {
       image_url:   item.image_url ?? "",
       is_available: item.is_available,
       is_popular:  item.is_popular,
+      station:     item.station ?? "",
     });
     setShowPanel(true);
   }
@@ -268,12 +273,19 @@ export default function MenuPage() {
     }
     setSaving(true);
     if (editing) {
-      const err = await updateMenuItem(editing.id, { ...form, price: Number(form.price) });
+      const { station, ...rest } = form;
+      // Only send `station` when it is used, so menus keep working before migration 016 is run
+      const err = await updateMenuItem(editing.id, {
+        ...rest, price: Number(form.price),
+        ...(station.trim() || editing.station ? { station: station.trim() || null } : {}),
+      });
       if (err) toast.error("Update failed: " + err.message);
       else toast.success("Item updated");
     } else {
+      const { station, ...rest } = form;
       const { error } = await createMenuItem(orgId, {
-        ...form,
+        ...rest,
+        ...(station.trim() ? { station: station.trim() } : {}),
         item_code: form.item_code || (items.length + 101),
         price: Number(form.price),
       });
@@ -431,7 +443,10 @@ export default function MenuPage() {
                                     <div className="text-xs font-medium flex items-center gap-1.5">
                                       {item.name}
                                       {item.is_popular && (
-                                        <span className="text-[11px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-px rounded-full font-semibold">Popular</span>
+                                        <span className="text-[11px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-px rounded-full font-semibold whitespace-nowrap">Popular</span>
+                                      )}
+                                      {item.station && (
+                                        <span className="text-[11px] bg-muted text-muted-foreground px-1.5 py-px rounded-full font-semibold whitespace-nowrap">{item.station}</span>
                                       )}
                                     </div>
                                     <div className="text-[12px] text-muted-foreground line-clamp-1 max-w-56">{item.description}</div>
@@ -508,6 +523,15 @@ export default function MenuPage() {
                       onChange={e => setForm(p => ({ ...p, item_code: Number(e.target.value) }))}
                       placeholder="Auto" className="h-9 text-sm" />
                   </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Prep station</Label>
+                  <Input value={form.station} onChange={f("station")} list="station-suggestions"
+                    placeholder="e.g. Tea, Dosa — leave empty if nothing to prepare" className="h-9 text-sm" />
+                  <datalist id="station-suggestions">
+                    {[...new Set([...items.map(i => i.station).filter(Boolean) as string[], ...STATION_SUGGESTIONS])].map(s => <option key={s} value={s} />)}
+                  </datalist>
+                  <p className="text-[12px] text-muted-foreground">Orders for this item appear on that station&apos;s screen (e.g. the tea master&apos;s phone).</p>
                 </div>
 
                 {/* Image Picker */}

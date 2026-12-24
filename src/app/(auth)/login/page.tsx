@@ -6,6 +6,8 @@ import { UtensilsCrossed, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ROLE_HOME } from "@/hooks/use-role";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
@@ -26,6 +28,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+  // Owner = runs the business; Staff = servers, cashiers, chefs, tea masters invited by the owner
+  const [who, setWho] = useState<"owner" | "staff">("owner");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -50,7 +54,10 @@ export default function LoginPage() {
         return;
       }
     }
-    router.push("/dashboard");
+    // Servers land on the order-taking screen, the tea master on the station screen
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: me } = user ? await supabase.from("staff").select("role").eq("id", user.id).maybeSingle() : { data: null };
+    router.push(ROLE_HOME[(me?.role as string) ?? ""] ?? "/dashboard");
     router.refresh();
   }
 
@@ -105,14 +112,31 @@ export default function LoginPage() {
             <span className="font-semibold text-sm">Restos</span>
           </div>
 
+          <SegmentedControl
+            ariaLabel="Who is signing in"
+            className="w-full mb-6 [&>button]:flex-1 [&>button]:justify-center"
+            value={who}
+            onChange={(v) => { setWho(v); setMode("signin"); }}
+            options={[
+              { value: "owner", label: "Owner / Manager" },
+              { value: "staff", label: "Staff login" },
+            ]}
+          />
+
           <div className="mb-8">
             <h1 className="text-2xl font-bold tracking-tight mb-1.5">
-              {mode === "signin" ? "Welcome back" : "Get started"}
+              {who === "staff"
+                ? mode === "signin" ? "Staff sign in" : "Set up your staff login"
+                : mode === "signin" ? "Welcome back" : "Get started"}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {mode === "signin"
-                ? "Sign in to your restaurant workspace"
-                : "Create your Restos account — it's free"}
+              {who === "staff"
+                ? mode === "signin"
+                  ? "Servers, cashiers, chefs and tea masters. You'll go straight to your screen."
+                  : "Use the exact email your manager invited, then choose a password."
+                : mode === "signin"
+                  ? "Sign in to your restaurant workspace"
+                  : "Create your Restos account — it's free"}
             </p>
           </div>
 
@@ -139,7 +163,7 @@ export default function LoginPage() {
               <Input
                 id="email" type="email" value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="you@restaurant.com" className="h-9 text-sm" required
+                placeholder={who === "staff" ? "the email you were invited with" : "you@restaurant.com"} className="h-9 text-sm" required
               />
             </div>
             <div className="space-y-1.5">
@@ -165,10 +189,12 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-4 text-center text-xs text-muted-foreground">
-            {mode === "signin" ? "Don't have an account? " : "Already have an account? "}
+            {mode === "signin"
+              ? who === "staff" ? "First time here? " : "Don't have an account? "
+              : "Already have an account? "}
             <button onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
               className="text-foreground font-medium hover:underline">
-              {mode === "signin" ? "Sign up free" : "Sign in"}
+              {mode === "signin" ? (who === "staff" ? "Set up your login" : "Sign up free") : "Sign in"}
             </button>
           </div>
         </div>
