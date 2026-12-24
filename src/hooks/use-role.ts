@@ -22,6 +22,7 @@ export type Permission =
   | "marketing"
   | "staff"
   | "customers"
+  | "reviews"
   | "settings";
 
 export const ROLE_LABELS: Record<string, string> = {
@@ -45,16 +46,16 @@ export const ROLE_COLORS: Record<string, string> = {
 const ROLE_ACCESS: Record<string, Permission[]> = {
   owner: [
     "dashboard", "pos", "kitchen", "orders", "inventory", "menu", "tables",
-    "suppliers", "reports", "franchise", "marketing", "staff", "customers", "settings",
+    "suppliers", "reports", "franchise", "marketing", "staff", "customers", "reviews", "settings",
   ],
   manager: [
     "dashboard", "pos", "kitchen", "orders", "inventory", "menu", "tables",
-    "suppliers", "reports", "marketing", "staff", "customers",
+    "suppliers", "reports", "marketing", "staff", "customers", "reviews",
   ],
   cashier: ["dashboard", "pos", "kitchen", "orders", "tables"],
   chef: ["kitchen"],
   inventory_manager: ["dashboard", "inventory", "menu", "suppliers"],
-  marketing_manager: ["dashboard", "orders", "marketing", "customers", "reports"],
+  marketing_manager: ["dashboard", "orders", "marketing", "customers", "reviews", "reports"],
 };
 
 export function useRole() {

@@ -7,7 +7,7 @@ import {
   LayoutDashboard, ShoppingCart, Package, BookOpen, BarChart3,
   Truck, Building2, Users, Settings, ChevronDown,
   Store, UtensilsCrossed,
-  ChefHat, Star, Megaphone, ClipboardList, Trash2,
+  ChefHat, Star, Megaphone, ClipboardList, Trash2, MessageSquareHeart,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/contexts/org-context";
@@ -62,6 +62,7 @@ const NAV: NavGroup[] = [
     items: [
       { label: "Staff",     href: "/staff",     icon: Users, permission: "staff" },
       { label: "Customers", href: "/customers", icon: Star,  permission: "customers" },
+      { label: "Reviews",   href: "/reviews",   icon: MessageSquareHeart, permission: "reviews" },
     ],
   },
   {
@@ -74,7 +75,7 @@ const NAV: NavGroup[] = [
 
 const ALL_PERMISSIONS: Permission[] = [
   "dashboard", "pos", "kitchen", "orders", "inventory", "menu", "tables",
-  "suppliers", "reports", "franchise", "marketing", "staff", "customers", "settings",
+  "suppliers", "reports", "franchise", "marketing", "staff", "customers", "reviews", "settings",
 ];
 
 const ROLE_ACCESS: Record<string, Permission[]> = {
@@ -83,7 +84,7 @@ const ROLE_ACCESS: Record<string, Permission[]> = {
   cashier:             ["dashboard", "pos", "kitchen", "orders", "tables"],
   chef:                ["kitchen"],
   inventory_manager:   ["dashboard", "inventory", "menu", "suppliers"],
-  marketing_manager:   ["dashboard", "orders", "marketing", "customers", "reports"],
+  marketing_manager:   ["dashboard", "orders", "marketing", "customers", "reviews", "reports"],
 };
 
 interface OutletRow { id: string; name: string; }
