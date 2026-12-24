@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrg } from "@/contexts/org-context";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -94,6 +95,8 @@ function Empty({ text }: { text: string }) {
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function OwnerInsights({ outletId }: { outletId: string | null }) {
+  // Tea shops have no tables — skip the occupancy panel
+  const { businessType } = useOrg();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [tables, setTables] = useState<TableRow[]>([]);
   const [items, setItems] = useState<ItemRow[]>([]);
@@ -221,6 +224,7 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
     <div className="space-y-6">
       {/* Row 1: tables + channels */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {businessType !== "tea_shop" && (
         <Panel
           title="Table Occupancy"
           icon={Armchair}
@@ -271,6 +275,7 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
             </>
           )}
         </Panel>
+        )}
 
         <Panel
           title="Orders by Channel"

@@ -94,6 +94,10 @@ export function TeaCounter() {
         unit_price: l.item.price, total: l.qty * l.item.price,
       })));
 
+      // Take milk, tea powder… out of stock using each item's recipe (migration 017; skipped if not run yet)
+      // (Supabase queries only run when awaited / then-ed)
+      sb.rpc("deduct_stock_for_order", { p_order_id: order.id }).then(() => {});
+
       const now = new Date().toISOString();
       const ticket = {
         order_id: order.id, outlet_id: outletId, order_number: orderNumber, table_name: "Counter",

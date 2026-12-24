@@ -157,6 +157,13 @@ Route `/display` (`(display)/display/page.tsx`, no sidebar, login required). Rea
 - UI: `OrderStatusBoard` (`order-status-board.tsx`) is presentational (tickets via props); `OrderStatusScreen` wires `useOrg` + the hook. Settings popover (auto-hiding controls after 3 s idle): theme, text size S/M/L, hide Received, pickup-counter mode (takeaway + delivery only), chime, full screen ("Expand", cursor hidden when idle), Back to POS
 - Themes (`display-themes.css`, CSS variables on `[data-display-theme]`): midnight, daylight, chalkboard, neon, masala, contrast. Saved in localStorage `restos.display.theme` (other settings: `restos.display.settings`); `?theme=<id>` in the URL overrides. Numerals sized in container-query units per column density, capped to fit 4 digits
 
+### Tea Shop edition (₹250/month) — migration 017
+- Editions, prices, included features and limits live in **`src/lib/plans.ts`** (`PLANS`, `limitMessage`). Tea Shop: ₹250/mo, 1 outlet, 3 staff logins (staff + pending invites), 40 menu items, 25 stock items. Settings → Organization → Edition shows both editions (switching also sets `organizations.plan`)
+- Limits enforced in: Settings team invite, Menu "add item", Stock "add item"
+- Tea-shop nav: Dashboard, Counter, Tea Master (station), TV Display, Order History, **Stock & Recipes**, Menu, Settings. Inventory/Recipes/Suppliers/Reports/Franchise/Staff/Customers/Reviews/Marketing/Tables/Kitchen hidden (`only` in `nav.ts`; `RoleGuard` redirects)
+- `/stock` (`(dashboard)/stock/page.tsx`): stock items (presets Milk, Tea powder, Coffee powder, Sugar, Dosa batter…; quick +/- buttons; low-stock warning) and per-menu-item recipes ("1 Masala Chai uses 120 ml milk + 4 g tea powder"), "can make N", ingredient cost & margin. Uses the existing `ingredients` / `recipes` / `recipe_ingredients` tables
+- Migration 017: `deduct_stock_for_order(order_id)` (kg↔g, litres↔ml; idempotent via `orders.stock_deducted_at`). Called by the tea counter after each bill. Restaurants still don't auto-deduct
+
 ---
 
 ## Franchise module

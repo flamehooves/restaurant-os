@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { limitMessage } from "@/lib/plans";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
@@ -209,7 +210,7 @@ function ImagePicker({
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function MenuPage() {
-  const { orgId } = useOrg();
+  const { orgId, businessType } = useOrg();
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems]           = useState<Item[]>([]);
   const [loading, setLoading]       = useState(true);
@@ -267,6 +268,8 @@ export default function MenuPage() {
   }
 
   async function saveItem() {
+    const over = !editing && limitMessage(businessType, "menuItems", items.length);
+    if (over) { toast.error(over); return; }
     if (!form.name.trim() || Number(form.price) <= 0) {
       toast.error("Name and price are required");
       return;

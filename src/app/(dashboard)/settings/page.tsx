@@ -28,6 +28,7 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ROLE_LABELS, ROLE_COLORS } from "@/hooks/use-role";
 import { BusinessTypeCard } from "@/components/settings/business-type-card";
+import { limitMessage } from "@/lib/plans";
 
 const SECTIONS = [
   { id: "org",           label: "Organization",     icon: Building2 },
@@ -240,7 +241,7 @@ interface InviteRecord {
 }
 
 function TeamSection() {
-  const { orgId, outletId, staffId, role: myRole } = useOrg();
+  const { orgId, outletId, staffId, role: myRole, businessType } = useOrg();
   const isOwner = myRole === "owner" || myRole === "manager";
 
   const [staff, setStaff]             = useState<StaffRecord[]>([]);
@@ -261,6 +262,9 @@ function TeamSection() {
 
   async function invite() {
     if (!inviteEmail.trim()) return;
+    // Plan limit counts active staff + invites still pending
+    const over = limitMessage(businessType, "staff", staff.length + invites.length);
+    if (over) { toast.error(over); return; }
     setInviting(true);
     const { error } = await createInvitation({
       organization_id: orgId,

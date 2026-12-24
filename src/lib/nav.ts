@@ -44,27 +44,28 @@ export const NAV: NavGroup[] = [
   {
     section: "Operations",
     items: [
-      { label: "Inventory",   href: "/inventory", icon: Package,  permission: "inventory" },
+      { label: "Stock & Recipes", short: "Stock", href: "/stock", icon: Package, permission: "inventory", only: ["tea_shop"] },
+      { label: "Inventory",   href: "/inventory", icon: Package,  permission: "inventory", only: ["restaurant"] },
       { label: "Waste Log",   href: "/waste",     icon: Trash2,   permission: "inventory", only: ["restaurant"] },
       { label: "Recipes",     href: "/recipes",   icon: ChefHat,  permission: "menu", only: ["restaurant"] },
       { label: "Menu",        href: "/menu",      icon: BookOpen, permission: "menu" },
       { label: "Tables & QR", href: "/tables",    icon: Store,    permission: "tables", only: ["restaurant"] },
-      { label: "Suppliers",   href: "/suppliers", icon: Truck,    permission: "suppliers" },
+      { label: "Suppliers",   href: "/suppliers", icon: Truck,    permission: "suppliers", only: ["restaurant"] },
     ],
   },
   {
     section: "Business",
     items: [
-      { label: "Reports",   href: "/reports",   icon: BarChart3, permission: "reports" },
-      { label: "Franchise", href: "/franchise", icon: Building2, permission: "franchise" },
+      { label: "Reports",   href: "/reports",   icon: BarChart3, permission: "reports", only: ["restaurant"] },
+      { label: "Franchise", href: "/franchise", icon: Building2, permission: "franchise", only: ["restaurant"] },
       { label: "Marketing", href: "/marketing", icon: Megaphone, permission: "marketing", only: ["restaurant"] },
     ],
   },
   {
     section: "People",
     items: [
-      { label: "Staff",     href: "/staff",     icon: Users, permission: "staff" },
-      { label: "Customers", href: "/customers", icon: Star,  permission: "customers" },
+      { label: "Staff",     href: "/staff",     icon: Users, permission: "staff", only: ["restaurant"] },
+      { label: "Customers", href: "/customers", icon: Star,  permission: "customers", only: ["restaurant"] },
       { label: "Reviews",   href: "/reviews",   icon: MessageSquareHeart, permission: "reviews", only: ["restaurant"] },
     ],
   },
@@ -87,7 +88,7 @@ export function visibleNav(permissions: Permission[], bt: BusinessType): NavGrou
 /** Up to 4 tabs for the mobile bottom bar, in priority order; the rest live under "More" */
 export function bottomTabs(permissions: Permission[], bt: BusinessType): NavItem[] {
   const all = visibleNav(permissions, bt).flatMap(g => g.items);
-  const priority = ["/pos", "/waiter", "/station", "/kitchen", "/dashboard", "/orders", "/tables", "/display", "/menu", "/inventory"];
+  const priority = ["/pos", "/waiter", "/station", "/kitchen", "/dashboard", "/stock", "/orders", "/tables", "/display", "/menu", "/inventory"];
   return priority.map(h => all.find(i => i.href === h)).filter((i): i is NavItem => !!i).slice(0, 4);
 }
 
