@@ -33,7 +33,7 @@ export const PLANS: Record<Edition, Plan> = {
       "Tea master & dosa station screens",
       "TV token display",
       "Simple recipes (e.g. 1 tea = 120 ml milk + 4 g tea powder)",
-      "Stock for milk, tea & coffee powder, sugar, batter — deducted on every sale",
+      "Stock for milk, tea and coffee powder, sugar and batter, taken out on every sale",
       "Order history & today's sales",
     ],
     excludes: ["Tables & QR ordering", "Kitchen display & servers", "Franchise, marketing, reviews", "Suppliers & reports", "Multiple outlets"],
