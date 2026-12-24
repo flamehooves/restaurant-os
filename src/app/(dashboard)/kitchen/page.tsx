@@ -72,7 +72,7 @@ function OrderCard({
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-bold">{order.table_name}</span>
-            <span className={cn("text-[12px] font-medium px-1.5 py-0.5 rounded-full",
+            <span className={cn("text-[12px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap",
               order.source === "qr"
                 ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
                 : "bg-muted text-muted-foreground"
@@ -82,7 +82,7 @@ function OrderCard({
                 : <><Monitor className="size-2.5 inline mr-0.5" />POS</>}
             </span>
             {order.priority === "rush" && (
-              <span className="text-[12px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full">RUSH</span>
+              <span className="text-[12px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full whitespace-nowrap">RUSH</span>
             )}
           </div>
           <p className="text-[12px] text-muted-foreground mt-0.5">

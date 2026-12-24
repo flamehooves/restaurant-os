@@ -207,17 +207,17 @@ function ReviewCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <Stars value={review.overall_rating} />
-            <span className={cn("text-[11px] font-semibold px-1.5 py-0.5 rounded-full capitalize", SENTIMENT_STYLES[review.sentiment])}>
+            <span className={cn("text-[11px] font-semibold px-1.5 py-0.5 rounded-full capitalize whitespace-nowrap", SENTIMENT_STYLES[review.sentiment])}>
               {review.sentiment}
             </span>
             {review.status === "new" && (
-              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">New</span>
+              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 whitespace-nowrap">New</span>
             )}
             {review.status === "responded" && (
-              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">Responded</span>
+              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground whitespace-nowrap">Responded</span>
             )}
             {review.status === "archived" && (
-              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">Archived</span>
+              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground whitespace-nowrap">Archived</span>
             )}
           </div>
           <p className="text-[13px] font-medium mt-1.5">

@@ -214,33 +214,33 @@ function DetailPanel({ order, onClose, onReviewQr, reviewBusy, role, outletId, s
     <div className="fixed inset-0 z-50 flex">
       <div className="flex-1 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="w-full max-w-md bg-background border-l shadow-2xl flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b shrink-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-bold">{order.order_number}</span>
-              <span className={cn("flex items-center gap-1 text-[12px] font-semibold px-2 py-0.5 rounded-full", typeConf.color)}>
-                <TypeIcon className="size-2.5" />{typeConf.label}
-              </span>
-              <span className={cn("text-[12px] font-medium px-1.5 py-0.5 rounded-full",
-                order.source === "qr"
-                  ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-                  : "bg-muted text-muted-foreground"
-              )}>
-                {order.source === "qr" ? <><QrCode className="size-2.5 inline mr-0.5" />QR</> : <><Monitor className="size-2.5 inline mr-0.5" />POS</>}
-              </span>
+        {/* Header: order number on its own line (breaks cleanly), chips and actions below */}
+        <div className="px-5 py-4 border-b shrink-0 space-y-2.5">
+          <div className="flex items-start gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-base font-bold leading-snug [overflow-wrap:anywhere]">{order.order_number}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{formatDate(order.created_at)}</p>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">{formatDate(order.created_at)}</p>
+            <button onClick={onClose} className="size-8 -mr-1.5 shrink-0 inline-flex items-center justify-center rounded-md hover:bg-muted transition-colors" aria-label="Close">
+              <X className="size-4" />
+            </button>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={cn("inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-semibold px-2 py-0.5 rounded-full", typeConf.color)}>
+              <TypeIcon className="size-3" />{typeConf.label}
+            </span>
+            <span className={cn("inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-medium px-2 py-0.5 rounded-full",
+              order.source === "qr"
+                ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                : "bg-muted text-muted-foreground"
+            )}>
+              {order.source === "qr" ? <><QrCode className="size-3" />QR</> : <><Monitor className="size-3" />POS</>}
+            </span>
             {order.payment_status === "paid" && onReviewQr && (
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={onReviewQr} disabled={reviewBusy}>
+              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 ml-auto" onClick={onReviewQr} disabled={reviewBusy}>
                 <MessageSquareHeart className="size-3.5 text-pink-500" /> Review QR
               </Button>
             )}
-            <button onClick={onClose} className="p-1.5 rounded-full hover:bg-muted transition-colors">
-              <X className="size-4" />
-            </button>
           </div>
         </div>
 
@@ -357,7 +357,7 @@ function DetailPanel({ order, onClose, onReviewQr, reviewBusy, role, outletId, s
                 <div className="flex items-center gap-2 text-xs">
                   <CreditCard className="size-3 text-muted-foreground shrink-0" />
                   <span className="capitalize text-muted-foreground">{order.payment_method}</span>
-                  <span className={cn("ml-auto text-[12px] font-semibold px-1.5 py-0.5 rounded-full",
+                  <span className={cn("ml-auto text-[12px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap",
                     order.payment_status === "paid"
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
                       : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
@@ -773,7 +773,7 @@ export default function OrdersPage() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-sm font-bold">{order.order_number}</span>
-                            <span className={cn("flex items-center gap-0.5 text-[12px] font-semibold px-1.5 py-0.5 rounded-full", typeConf.color)}>
+                            <span className={cn("flex items-center gap-0.5 text-[12px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap", typeConf.color)}>
                               <TypeIcon className="size-2.5" />{typeConf.label}
                             </span>
                             {order.table_number && (
@@ -812,7 +812,7 @@ export default function OrdersPage() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-bold">{order.order_number}</span>
-                            <span className={cn("text-[12px] font-medium px-1.5 py-0.5 rounded-full",
+                            <span className={cn("text-[12px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap",
                               order.source === "qr"
                                 ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
                                 : "bg-muted text-muted-foreground"
@@ -831,7 +831,7 @@ export default function OrdersPage() {
 
                         {/* Type */}
                         <div className="w-20 flex justify-center">
-                          <span className={cn("flex items-center gap-1 text-[12px] font-semibold px-2 py-0.5 rounded-full", typeConf.color)}>
+                          <span className={cn("flex items-center gap-1 text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap", typeConf.color)}>
                             <TypeIcon className="size-2.5" />{typeConf.label}
                           </span>
                         </div>

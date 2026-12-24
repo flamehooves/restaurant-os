@@ -275,7 +275,7 @@ export default function AgingStockPage() {
                 <h3 className="text-sm font-semibold">{selectedEnriched.name}</h3>
                 <p className="text-xs text-muted-foreground capitalize mt-0.5">{selectedEnriched.category}</p>
               </div>
-              <span className={cn("text-xs font-semibold px-2.5 py-1 rounded-full", RISK_CONFIG[selectedEnriched.risk].bg, RISK_CONFIG[selectedEnriched.risk].color)}>
+              <span className={cn("text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap", RISK_CONFIG[selectedEnriched.risk].bg, RISK_CONFIG[selectedEnriched.risk].color)}>
                 Risk: {selectedEnriched.score}/100
               </span>
             </div>

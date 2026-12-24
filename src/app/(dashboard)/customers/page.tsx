@@ -258,7 +258,7 @@ export default function CustomersPage() {
                               </td>
                               {!selected && <>
                                 <td className="px-4 py-3 hidden md:table-cell">
-                                  <span className={cn("text-[12px] font-semibold px-2 py-0.5 rounded-full", tier.bg, tier.color)}>
+                                  <span className={cn("text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap", tier.bg, tier.color)}>
                                     {tier.icon} {tier.label}
                                   </span>
                                 </td>
@@ -767,7 +767,7 @@ function CustomerDetail({
           <Avatar name={c.name} size="md" />
           <div>
             <h2 className="text-sm font-semibold">{c.name}</h2>
-            <span className={cn("text-[12px] font-semibold px-2 py-0.5 rounded-full", tier.bg, tier.color)}>
+            <span className={cn("text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap", tier.bg, tier.color)}>
               {tier.icon} {tier.label}
             </span>
           </div>

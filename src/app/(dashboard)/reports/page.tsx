@@ -754,7 +754,7 @@ function WastageTab({ outletId, orgId, staffId, staffName }: {
                   <p className="text-xs text-muted-foreground px-5 py-4">No data</p>
                 ) : reasonChart.map(r => (
                   <div key={r.reason} className="flex items-center justify-between px-5 py-3">
-                    <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full", REASON_COLORS[
+                    <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap", REASON_COLORS[
                       WASTE_REASONS.find(x => x.label === r.reason)?.value ?? "other"
                     ])}>
                       {r.reason}
@@ -821,7 +821,7 @@ function WastageTab({ outletId, orgId, staffId, staffName }: {
                         {log.quantity} {log.unit}
                       </td>
                       <td className="px-5 py-3">
-                        <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full", REASON_COLORS[log.reason])}>
+                        <span className={cn("text-[12px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap", REASON_COLORS[log.reason])}>
                           {WASTE_REASONS.find(r => r.value === log.reason)?.label ?? log.reason}
                         </span>
                       </td>

@@ -56,7 +56,7 @@ export function useReviewQr() {
   return { openFor, creating, dialog };
 }
 
-function ReviewQrDialog({ request, onClose }: { request: ActiveRequest | null; onClose: () => void }) {
+export function ReviewQrDialog({ request, onClose }: { request: ActiveRequest | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -73,7 +73,7 @@ function ReviewQrDialog({ request, onClose }: { request: ActiveRequest | null; o
 
   return (
     <Dialog open={!!request} onOpenChange={v => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="text-sm flex items-center gap-2">
             <MessageSquareHeart className="size-4 text-pink-500" />
@@ -81,19 +81,23 @@ function ReviewQrDialog({ request, onClose }: { request: ActiveRequest | null; o
           </DialogTitle>
           <DialogDescription className="text-xs">
             Show this to the guest — they scan it to rate their food and service.
-            {request?.orderNumber ? ` Order ${request.orderNumber}` : ""}
-            {request?.tableNumber ? ` · Table ${request.tableNumber}` : ""}
           </DialogDescription>
+          {(request?.orderNumber || request?.tableNumber) && (
+            <p className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+              {request?.orderNumber && <>Order {request.orderNumber}</>}
+              {request?.tableNumber && <> · Table {request.tableNumber}</>}
+            </p>
+          )}
         </DialogHeader>
 
         {request && (
           <div className="flex flex-col items-center gap-4">
-            <div className="rounded-xl border bg-white p-4">
-              <QRCodeSVG value={request.url} size={240} level="M" includeMargin={false} />
+            <div className="rounded-xl border bg-white p-4 w-full max-w-[272px]">
+              <QRCodeSVG value={request.url} size={240} level="M" includeMargin={false} className="w-full h-auto" />
             </div>
             <p className="text-[11px] text-muted-foreground text-center">Link works once and expires in 2 days.</p>
-            <div className="w-full flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
-              <span className="flex-1 truncate font-mono text-[11px] select-all">{request.url}</span>
+            <div className="w-full min-w-0 flex items-center gap-1 rounded-lg border bg-muted/40 pl-3 pr-1 py-1">
+              <span className="flex-1 min-w-0 truncate font-mono text-[11px] select-all">{request.url}</span>
               <Button size="sm" variant="ghost" className="h-7 px-2 text-xs gap-1" onClick={copy}>
                 {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
                 {copied ? "Copied" : "Copy"}
@@ -102,7 +106,7 @@ function ReviewQrDialog({ request, onClose }: { request: ActiveRequest | null; o
                 href={request.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground"
+                className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
                 aria-label="Open review page"
               >
                 <ExternalLink className="size-3.5" />
