@@ -204,11 +204,11 @@ function FloorCard({ entry, onSetStatus }: { entry: TableEntry; onSetStatus: (id
       }}
     >
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-lg font-bold leading-tight">Table {entry.label}</p>
-          <p className="text-xs text-muted-foreground">{entry.section} · {entry.capacity} seats</p>
+        <div className="min-w-0">
+          <p className="text-lg font-bold leading-tight truncate">Table {entry.label}</p>
+          <p className="text-xs text-muted-foreground truncate">{entry.section} · {entry.capacity} seats</p>
         </div>
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold px-2 py-0.5 rounded-full border bg-card">
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold px-2 py-0.5 rounded-full border bg-card shrink-0 whitespace-nowrap">
           <span className="size-2 rounded-full" style={{ background: st.color }} />
           {st.label}
         </span>
@@ -218,17 +218,21 @@ function FloorCard({ entry, onSetStatus }: { entry: TableEntry; onSetStatus: (id
         <TableGraphic number={entry.label} capacity={entry.capacity} status={status} scale={1.5} />
       </div>
 
-      <div className="flex items-center gap-2 min-h-8">
+      {isOccupied && (
+        <p
+          className="flex items-center justify-center gap-1.5 text-sm font-semibold tabular-nums whitespace-nowrap -mt-1"
+          style={{ color: st.color }}
+        >
+          <Clock className="size-3.5 shrink-0" />
+          {formatElapsed(elapsedMs)}
+        </p>
+      )}
+
+      <div className="flex items-center gap-2 min-h-8 mt-auto">
         {isOccupied ? (
-          <>
-            <span className="flex items-center gap-1.5 text-sm font-mono font-semibold" style={{ color: st.color }}>
-              <Clock className="size-3.5" />
-              {formatElapsed(elapsedMs)}
-            </span>
-            <Button size="sm" variant="outline" className="h-8 text-xs ml-auto" onClick={() => onSetStatus(entry.id, "available")}>
-              <UserX className="size-3 mr-1.5" /> Mark Free
-            </Button>
-          </>
+          <Button size="sm" variant="outline" className="h-8 w-full text-xs" onClick={() => onSetStatus(entry.id, "available")}>
+            <UserX className="size-3 mr-1.5" /> Mark Free
+          </Button>
         ) : (
           <select
             value={status}
