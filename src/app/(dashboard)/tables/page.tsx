@@ -157,11 +157,12 @@ function AddCard({ onAdd }: { onAdd: (label: string, section: string, capacity: 
           </div>
         </div>
       </div>
-      <div className="flex gap-2">
-        <Button size="sm" className="flex-1 h-8 text-xs" onClick={submit}>
+      {/* Stacked so the buttons never overflow a narrow card */}
+      <div className="flex flex-col gap-2">
+        <Button size="sm" className="w-full h-9 text-xs" onClick={submit} disabled={!label.trim()}>
           <Plus className="size-3 mr-1" /> Create QR
         </Button>
-        <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button size="sm" variant="outline" className="w-full h-9 text-xs" onClick={() => setOpen(false)}>Cancel</Button>
       </div>
     </div>
   );
@@ -356,11 +357,16 @@ export default function TablesPage() {
             )}
           </button>
         </div>
-        {view === "qr" && (
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs print:hidden" onClick={() => window.print()}>
-            <Printer className="size-3" /> Print All
-          </Button>
-        )}
+        {/* Always rendered (hidden on Floor view) so the view toggle doesn't shift sideways */}
+        <Button
+          size="sm" variant="outline"
+          className={cn("h-8 gap-1.5 text-xs print:hidden", view !== "qr" && "invisible")}
+          onClick={() => window.print()}
+          tabIndex={view === "qr" ? 0 : -1}
+          aria-hidden={view !== "qr"}
+        >
+          <Printer className="size-3" /> Print All
+        </Button>
       </Topbar>
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6 print:p-4">
