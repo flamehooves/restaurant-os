@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { printReceipt } from "@/lib/print-receipt";
 import { useReviewQr } from "@/components/reviews/review-qr-dialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { VoidItemDialog, CancelOrderDialog, type VoidTarget } from "@/components/pos/adjust-dialogs";
 import { getKitchenSummary, unservedMessage, voidOrderItem, cancelOrder, type KitchenSummary } from "@/lib/bill-adjustments";
 import {
@@ -676,16 +677,12 @@ export default function POSPage() {
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
         <div className="h-14 flex items-center gap-3 px-4 border-b bg-background shrink-0">
-          <div className="flex gap-1">
-            {ORDER_TYPES.map(t => (
-              <button key={t} onClick={() => switchOrderType(t)}
-                className={cn("px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
-                  orderType === t ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
-                )}>
-                {t}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            ariaLabel="Order type"
+            value={orderType}
+            onChange={switchOrderType}
+            options={ORDER_TYPES.map(t => ({ value: t, label: t }))}
+          />
           {isDineIn && (
             <button onClick={() => setTablePickerOpen(true)}
               className={cn("flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs hover:bg-muted transition-colors",
@@ -1047,7 +1044,7 @@ export default function POSPage() {
                       setSelectedTable(table.number);
                       setSelectedTableId(table.id);
                       setTablePickerOpen(false);
-                      setCart([]);
+                      // Keep the items already picked: on a table with an open tab they become the next round
                       setDraftOrder(null);
                       await checkForDraft(table.number);
                     }}
