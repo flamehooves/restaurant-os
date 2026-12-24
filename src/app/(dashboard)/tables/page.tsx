@@ -257,7 +257,7 @@ export default function TablesPage() {
   const { outletId } = useOrg();
   const [tables, setTables]   = useState<TableEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView]       = useState<"qr" | "floor">("qr");
+  const [view, setView]       = useState<"qr" | "floor">("floor");
   const [baseUrl, setBaseUrl] = useState(() =>
     typeof window !== "undefined" ? window.location.origin : "https://yourapp.com"
   );

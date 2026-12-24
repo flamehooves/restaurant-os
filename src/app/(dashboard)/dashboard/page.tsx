@@ -16,6 +16,7 @@ import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSkeletonHandoff } from "@/components/ui/skeleton-handoff";
 import { SellableItemsCard } from "@/components/dashboard/sellable-items-card";
+import { ServiceQueueCard } from "@/components/dashboard/service-queue-card";
 import { OwnerInsights } from "@/components/dashboard/owner-insights";
 
 interface RecentOrder {
@@ -259,6 +260,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Owner insights: tables, channels, revenue, hourly, top items, payments */}
+        <ServiceQueueCard outletId={outletId} />
         <OwnerInsights outletId={outletId} />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -126,7 +126,9 @@ Run `supabase/migrations/015_bill_adjustments.sql` (adds `order_items.status`/`v
 - Food already preparing/ready/served, and anything on a paid bill, needs `owner`/`manager` (`canOverride`)
 - Kitchen screen drops voided lines / cancelled tickets live with a warning toast
 - Logic: `src/lib/bill-adjustments.ts`; dialogs: `src/components/pos/adjust-dialogs.tsx`
-- Switching Dine In / Takeaway / Delivery in POS keeps the cart (`switchOrderType`)
+- Switching Dine In / Takeaway / Delivery in POS keeps the cart (`switchOrderType`), and so does picking a table
+- **POS table picker** (`src/components/pos/table-picker.tsx`): every table drawn with `TableGraphic` in its status colour, count per status, occupied minutes; ⋮ menu on non-occupied tables to mark Available / Reserved / Inactive. Tables page opens on the Floor view
+- **Service queue** (`src/lib/service-queue.ts` `useServiceQueue`, UI `src/components/pos/service-queue.tsx`): today's kitchen tickets by channel (dine-in incl. QR / takeaway / delivery) and stage (in kitchen / ready-waiting / handed over), live via realtime. Hand-over sets `kitchen_orders.status='served'` + `served_at` — labelled "Mark served" / "Handed to customer" / "Picked up by rider", with Undo. Opened from the POS "Queue" button (badge = ready & waiting) and the dashboard Service queue card
 
 ---
 

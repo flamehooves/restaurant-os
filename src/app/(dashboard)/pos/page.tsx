@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
-  getMenuItems, getMenuCategories, getRestaurantTables,
+  getMenuItems, getMenuCategories, getRestaurantTables, updateRestaurantTable,
   getActiveDraftForTable, openTableTab, addRoundToTab, finaliseTab,
   mergeTabToTable,
   type DraftOrder, type DraftItem,
@@ -24,6 +24,10 @@ import { toast } from "sonner";
 import { printReceipt } from "@/lib/print-receipt";
 import { useReviewQr } from "@/components/reviews/review-qr-dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { TablePicker } from "@/components/pos/table-picker";
+import { ServiceQueuePanel } from "@/components/pos/service-queue";
+import { useServiceQueue } from "@/lib/service-queue";
+import { TABLE_STATUS } from "@/lib/table-status";
 import { VoidItemDialog, CancelOrderDialog, type VoidTarget } from "@/components/pos/adjust-dialogs";
 import { getKitchenSummary, unservedMessage, voidOrderItem, cancelOrder, type KitchenSummary } from "@/lib/bill-adjustments";
 import {
@@ -35,7 +39,7 @@ import {
 interface CartItem extends SalesOrderItem { note?: string }
 
 interface TableRow {
-  id: string; number: string; section: string; capacity: number; status: string;
+  id: string; number: string; section: string; capacity: number; status: string; occupied_since?: string | null;
 }
 
 const ORDER_TYPES    = ["Dine In", "Takeaway", "Delivery"] as const;
@@ -128,6 +132,8 @@ export default function POSPage() {
   const [kitchen, setKitchen] = useState<KitchenSummary>({ newCount: 0, preparing: 0, ready: 0, served: 0, unserved: 0 });
   const [voidTarget, setVoidTarget] = useState<VoidTarget | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const queue = useServiceQueue(outletId);
 
   // ── Customer ──
   const [customerPhone, setCustomerPhone] = useState("");
@@ -181,7 +187,8 @@ export default function POSPage() {
       setTables(tbls.map(t => {
         const row = t as Record<string, unknown>;
         return { id: t.id, number: t.number, section: (t.section as string) ?? "Main",
-          capacity: (t.capacity as number) ?? 4, status: (row.status as string) ?? "available" };
+          capacity: (t.capacity as number) ?? 4, status: (row.status as string) ?? "available",
+          occupied_since: (row.occupied_since as string | null) ?? null };
       }));
       setMenuLoading(false);
     }
@@ -316,7 +323,7 @@ export default function POSPage() {
     if (error || !draft) { toast.error("Failed to open tab"); setSubmitting(false); return; }
     setDraftOrder(draft);
     setCart([]);
-    setTables(prev => prev.map(t => t.id === selectedTableId ? { ...t, status: "occupied" } : t));
+    setTables(prev => prev.map(t => t.id === selectedTableId ? { ...t, status: "occupied", occupied_since: new Date().toISOString() } : t));
     toast.success(`Tab opened for Table ${selectedTable}`, {
       description: `${draft.items.length} item(s) sent to kitchen · ₹${draft.total.toFixed(0)}`,
     });
@@ -693,6 +700,25 @@ export default function POSPage() {
               {hasDraft && <span className="size-1.5 rounded-full bg-violet-500 animate-pulse" />}
             </button>
           )}
+          <button
+            onClick={() => setQueueOpen(true)}
+            className={cn(
+              "press-squash flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs hover:bg-muted transition-colors",
+              queue.counts.waiting > 0 && "border-amber-400 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/20"
+            )}
+            title={`${queue.counts.waiting} ready & waiting · ${queue.counts.inKitchen} in kitchen`}
+          >
+            <ClipboardList className="size-3.5" />
+            <span className="font-medium">Queue</span>
+            {queue.counts.waiting > 0 && (
+              <span className="min-w-5 h-5 px-1 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
+                {queue.counts.waiting}
+              </span>
+            )}
+            {queue.counts.inKitchen > 0 && (
+              <span className="text-muted-foreground tabular-nums hidden xl:inline">· {queue.counts.inKitchen} cooking</span>
+            )}
+          </button>
           <div className="flex-1 relative ml-auto max-w-64">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)}
@@ -1025,50 +1051,40 @@ export default function POSPage() {
         </div>
       </div>
 
+      <ServiceQueuePanel
+        open={queueOpen}
+        onClose={() => setQueueOpen(false)}
+        tickets={queue.tickets}
+        counts={queue.counts}
+        handOver={queue.handOver}
+        undoHandOver={queue.undoHandOver}
+      />
+
       {/* ── Table picker dialog ── */}
-      <Dialog open={tablePickerOpen} onOpenChange={setTablePickerOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-sm">Select a Table</DialogTitle>
-          </DialogHeader>
-          {tables.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-4 text-center">No tables found. Add tables in the Tables section.</p>
-          ) : (
-            <div className="grid grid-cols-3 gap-2 py-2">
-              {tables.map(table => {
-                const isOccupied  = table.status === "occupied";
-                const isSelected  = selectedTable === table.number;
-                return (
-                  <button key={table.id}
-                    onClick={async () => {
-                      setSelectedTable(table.number);
-                      setSelectedTableId(table.id);
-                      setTablePickerOpen(false);
-                      // Keep the items already picked: on a table with an open tab they become the next round
-                      setDraftOrder(null);
-                      await checkForDraft(table.number);
-                    }}
-                    className={cn(
-                      "p-3 rounded-lg border text-center transition-colors",
-                      isSelected && "border-foreground bg-foreground/5",
-                      !isSelected && isOccupied && "border-amber-400 dark:border-amber-600 hover:border-amber-500 cursor-pointer",
-                      !isSelected && !isOccupied && "hover:border-foreground/50 cursor-pointer"
-                    )}
-                  >
-                    <p className="text-sm font-bold">{table.number}</p>
-                    <p className="text-[12px] text-muted-foreground mt-0.5">{table.capacity} seats</p>
-                    <p className={cn("text-[12px] mt-0.5 font-semibold",
-                      isOccupied ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
-                    )}>
-                      {isOccupied ? "● Occupied (tap to resume)" : "● Free"}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <TablePicker
+        open={tablePickerOpen}
+        onOpenChange={setTablePickerOpen}
+        tables={tables}
+        selected={selectedTable}
+        onPick={async (table) => {
+          setSelectedTable(table.number);
+          setSelectedTableId(table.id);
+          setTablePickerOpen(false);
+          // Keep the items already picked: on a table with an open tab they become the next round
+          setDraftOrder(null);
+          await checkForDraft(table.number);
+        }}
+        onSetStatus={async (table, status) => {
+          setTables(prev => prev.map(t => t.id === table.id ? { ...t, status } : t));
+          const err = await updateRestaurantTable(table.id, { status });
+          if (err) {
+            setTables(prev => prev.map(t => t.id === table.id ? { ...t, status: table.status } : t));
+            toast.error("Couldn't update the table", { description: err.message });
+          } else {
+            toast.success(`Table ${table.number} marked ${TABLE_STATUS[status].label.toLowerCase()}`);
+          }
+        }}
+      />
 
       {/* ── Merge / Transfer Tab dialog ── */}
       <Dialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen}>
