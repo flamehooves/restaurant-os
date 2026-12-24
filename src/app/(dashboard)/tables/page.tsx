@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { Printer, Download, Plus, X, Pencil, Check, Store, LayoutGrid, QrCode, Clock, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { TableGraphic } from "@/components/tables/table-graphic";
+import { TABLE_STATUS, TABLE_STATUS_ORDER, tableStatus, type TableStatus } from "@/lib/table-status";
 
 interface TableEntry {
   id: string;
@@ -167,7 +169,7 @@ function AddCard({ onAdd }: { onAdd: (label: string, section: string, capacity: 
 
 // ─── Floor Status view ───────────────────────────────────────────────────────
 
-function FloorCard({ entry, onMarkFree }: { entry: TableEntry; onMarkFree: (id: string) => void }) {
+function FloorCard({ entry, onSetStatus }: { entry: TableEntry; onSetStatus: (id: string, status: TableStatus) => void }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (entry.status !== "occupied") return;
@@ -175,7 +177,9 @@ function FloorCard({ entry, onMarkFree }: { entry: TableEntry; onMarkFree: (id: 
     return () => clearInterval(t);
   }, [entry.status]);
 
-  const isOccupied = entry.status === "occupied";
+  const status = tableStatus(entry.status);
+  const st = TABLE_STATUS[status];
+  const isOccupied = status === "occupied";
   const elapsedMs = isOccupied && entry.occupied_since
     ? now - new Date(entry.occupied_since).getTime()
     : 0;
@@ -191,44 +195,52 @@ function FloorCard({ entry, onMarkFree }: { entry: TableEntry; onMarkFree: (id: 
   }
 
   return (
-    <div className={cn(
-      "border-2 rounded-2xl p-5 flex flex-col gap-3 transition-colors",
-      isOccupied
-        ? "border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/10"
-        : "border-emerald-200 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/10"
-    )}>
-      <div className="flex items-start justify-between">
+    <div
+      className="border-2 rounded-2xl p-4 flex flex-col gap-3 transition-colors"
+      style={{
+        borderColor: `color-mix(in oklab, ${st.color} 45%, var(--border))`,
+        background: `color-mix(in oklab, ${st.color} 6%, var(--card))`,
+      }}
+    >
+      <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xl font-bold">Table {entry.label}</p>
+          <p className="text-lg font-bold leading-tight">Table {entry.label}</p>
           <p className="text-xs text-muted-foreground">{entry.section} · {entry.capacity} seats</p>
         </div>
-        <span className={cn(
-          "text-[12px] font-semibold px-2 py-0.5 rounded-full",
-          isOccupied
-            ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
-            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400"
-        )}>
-          {isOccupied ? "Occupied" : "Available"}
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold px-2 py-0.5 rounded-full border bg-card">
+          <span className="size-2 rounded-full" style={{ background: st.color }} />
+          {st.label}
         </span>
       </div>
 
-      {isOccupied && (
-        <div className="flex items-center gap-1.5 text-sm font-mono font-semibold text-amber-700 dark:text-amber-400">
-          <Clock className="size-3.5" />
-          {formatElapsed(elapsedMs)}
-        </div>
-      )}
+      <div className="flex justify-center py-1">
+        <TableGraphic number={entry.label} capacity={entry.capacity} status={status} scale={1.5} />
+      </div>
 
-      {isOccupied && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 text-xs border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/20"
-          onClick={() => onMarkFree(entry.id)}
-        >
-          <UserX className="size-3 mr-1.5" /> Mark Free
-        </Button>
-      )}
+      <div className="flex items-center gap-2 min-h-8">
+        {isOccupied ? (
+          <>
+            <span className="flex items-center gap-1.5 text-sm font-mono font-semibold" style={{ color: st.color }}>
+              <Clock className="size-3.5" />
+              {formatElapsed(elapsedMs)}
+            </span>
+            <Button size="sm" variant="outline" className="h-8 text-xs ml-auto" onClick={() => onSetStatus(entry.id, "available")}>
+              <UserX className="size-3 mr-1.5" /> Mark Free
+            </Button>
+          </>
+        ) : (
+          <select
+            value={status}
+            onChange={e => onSetStatus(entry.id, e.target.value as TableStatus)}
+            className="h-8 w-full rounded-md border bg-card px-2 text-xs"
+            aria-label={`Set status for table ${entry.label}`}
+          >
+            {(["available", "reserved", "cleaning"] as TableStatus[]).map(k => (
+              <option key={k} value={k}>{TABLE_STATUS[k].label}</option>
+            ))}
+          </select>
+        )}
+      </div>
     </div>
   );
 }
@@ -301,10 +313,17 @@ export default function TablesPage() {
     setTables(prev => prev.map(t => t.id === id ? { ...t, label } : t));
   }
 
-  async function handleMarkFree(id: string) {
-    await markTableFree(id);
-    setTables(prev => prev.map(t => t.id === id ? { ...t, status: "available", occupied_since: null } : t));
-    toast.success("Table marked as free");
+  async function handleSetStatus(id: string, status: TableStatus) {
+    const current = tables.find(t => t.id === id);
+    if (!current || current.status === status) return;
+    if (status === "available" && current.status === "occupied") {
+      await markTableFree(id);
+    } else {
+      const err = await updateRestaurantTable(id, { status });
+      if (err) { toast.error("Failed to update table: " + err.message); return; }
+    }
+    setTables(prev => prev.map(t => t.id === id ? { ...t, status, occupied_since: status === "occupied" ? t.occupied_since : null } : t));
+    toast.success(`Table ${current.label} — ${TABLE_STATUS[status].label}`);
   }
 
   const occupiedCount  = tables.filter(t => t.status === "occupied").length;
@@ -405,22 +424,27 @@ export default function TablesPage() {
             ) : (
               <>
                 {/* Floor summary */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {[
-                    { label: "Occupied", value: occupiedCount, color: "text-amber-600 dark:text-amber-400" },
-                    { label: "Available", value: availableCount, color: "text-emerald-600 dark:text-emerald-400" },
-                    { label: "Total Tables", value: tables.length, color: "text-foreground" },
-                  ].map(s => (
-                    <div key={s.label} className="border rounded-xl p-4 bg-card text-center">
-                      <div className={cn("text-2xl font-bold", s.color)}>{s.value}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  {TABLE_STATUS_ORDER.map(k => (
+                    <div key={k} className="border rounded-xl p-4 bg-card text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="size-2.5 rounded-full" style={{ background: TABLE_STATUS[k].color }} />
+                        <span className="text-2xl font-bold tabular-nums">
+                          {tables.filter(t => tableStatus(t.status) === k).length}
+                        </span>
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">{TABLE_STATUS[k].label}</div>
                     </div>
                   ))}
+                  <div className="border rounded-xl p-4 bg-card text-center">
+                    <div className="text-2xl font-bold tabular-nums">{tables.length}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">Total Tables</div>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                   {tables.map(entry => (
-                    <FloorCard key={entry.id} entry={entry} onMarkFree={handleMarkFree} />
+                    <FloorCard key={entry.id} entry={entry} onSetStatus={handleSetStatus} />
                   ))}
                 </div>
               </>

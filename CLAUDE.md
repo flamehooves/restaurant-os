@@ -84,6 +84,11 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 - `src/components/dashboard/owner-insights.tsx` (recharts): table occupancy (segmented bar + table map), orders by channel donut (Dine-in POS / QR-Online / Takeaway / Delivery; "Online" = QR + delivery), revenue this week vs last (paid), orders by hour today, top items 7d, payments today
 - Chart colours are CSS vars `--series-1..4`, `--series-muted` in `globals.css` (validated categorical order, separate light/dark steps)
 
+### Table graphics
+- `src/components/tables/table-graphic.tsx` — SVG table with one chair per seat (≤4 seats: square, a chair per side; 5+: long table, chairs on both sides, plus one at each end from 6)
+- `src/lib/table-status.ts` — status colours: occupied red, reserved blue, available yellow, cleaning shown as "Inactive" grey
+- Used on the dashboard Table Occupancy card and the Tables → Floor Status view (status dropdown: Available / Reserved / Inactive; Mark Free when occupied)
+
 ### Dashboard: Items Left to Sell card
 - `src/components/dashboard/sellable-items-card.tsx` — per menu item: units sold (Today / 7d / 30d, from `order_items` joined to outlet `orders`, excl. draft/cancelled) and "can make" portions from current ingredient stock via the linked recipe (`src/lib/portions.ts`)
 - Sort menu: most/least sold, fewest/most left to make, name. Items with no recipe show "No recipe"

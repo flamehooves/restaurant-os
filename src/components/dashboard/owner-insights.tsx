@@ -10,6 +10,8 @@ import {
 } from "recharts";
 import { Armchair, Globe, TrendingUp, TrendingDown, Clock, Utensils, Wallet } from "lucide-react";
 import { format, subDays, startOfDay } from "date-fns";
+import { TableGraphic } from "@/components/tables/table-graphic";
+import { TABLE_STATUS, TABLE_STATUS_ORDER, tableStatus } from "@/lib/table-status";
 
 // ─── Types & helpers ──────────────────────────────────────────────────────────
 
@@ -17,7 +19,7 @@ interface OrderRow {
   total: number | null; type: string | null; source: string | null;
   payment_method: string | null; payment_status: string | null; created_at: string;
 }
-interface TableRow { id: string; number: string; status: string; occupied_since: string | null; }
+interface TableRow { id: string; number: string; status: string; capacity: number | null; occupied_since: string | null; }
 interface ItemRow { name: string; quantity: number; }
 
 type Channel = "dine_in" | "qr" | "takeaway" | "delivery";
@@ -30,12 +32,8 @@ const CHANNELS: { key: Channel; label: string; color: string }[] = [
   { key: "delivery", label: "Delivery",      color: "var(--series-4)" },
 ];
 
-const TABLE_STATES: { key: string; label: string; color: string }[] = [
-  { key: "occupied",  label: "Occupied",  color: "var(--series-1)" },
-  { key: "reserved",  label: "Reserved",  color: "var(--series-2)" },
-  { key: "cleaning",  label: "Cleaning",  color: "var(--series-3)" },
-  { key: "available", label: "Available", color: "var(--series-muted)" },
-];
+// Status colours requested by the owner: occupied red, reserved blue, available yellow, inactive grey
+const TABLE_STATES = TABLE_STATUS_ORDER.map(key => ({ key, ...TABLE_STATUS[key] }));
 
 function channelOf(o: OrderRow): Channel {
   if (o.source === "qr") return "qr";
@@ -119,7 +117,7 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
           .not("status", "in", "(draft,cancelled)")
           .gte("created_at", since14),
         sb.from("restaurant_tables")
-          .select("id, number, status, occupied_since")
+          .select("id, number, status, capacity, occupied_since")
           .eq("outlet_id", outletId),
         sb.from("order_items")
           .select("name, quantity, orders!inner(outlet_id, status, created_at)")
@@ -149,7 +147,7 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
 
   const tableCounts = useMemo(() => {
     const c: Record<string, number> = { occupied: 0, reserved: 0, cleaning: 0, available: 0 };
-    for (const t of tables) c[t.status in c ? t.status : "available"]++;
+    for (const t of tables) c[tableStatus(t.status)]++;
     return c;
   }, [tables]);
 
@@ -252,25 +250,18 @@ export function OwnerInsights({ outletId }: { outletId: string | null }) {
                   </span>
                 ))}
               </div>
-              {/* Table map */}
-              <div className="grid grid-cols-5 sm:grid-cols-8 gap-1.5 mt-4">
+              {/* Table map — one chair per seat */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-4">
                 {tables.map(t => {
-                  const st = TABLE_STATES.find(s => s.key === t.status) ?? TABLE_STATES[3];
+                  const st = TABLE_STATUS[tableStatus(t.status)];
                   const mins = t.occupied_since ? Math.floor((now - new Date(t.occupied_since).getTime()) / 60000) : null;
+                  const seats = t.capacity ?? 4;
                   return (
                     <div
                       key={t.id}
-                      title={`Table ${t.number} · ${st.label}${t.status === "occupied" && mins !== null ? ` · ${mins} min` : ""}`}
-                      className={cn(
-                        "rounded-md h-10 flex flex-col items-center justify-center text-xs font-semibold border",
-                        t.status === "available" ? "bg-muted/40 text-muted-foreground" : "text-white border-transparent"
-                      )}
-                      style={t.status !== "available" ? { background: st.color } : undefined}
+                      title={`Table ${t.number} · ${seats} seats · ${st.label}${t.status === "occupied" && mins !== null ? ` · ${mins} min` : ""}`}
                     >
-                      {t.number}
-                      {t.status === "occupied" && mins !== null && (
-                        <span className="text-[11px] font-normal opacity-90 leading-none">{mins}m</span>
-                      )}
+                      <TableGraphic number={t.number} capacity={seats} status={t.status} minutes={mins} scale={1.05} />
                     </div>
                   );
                 })}
