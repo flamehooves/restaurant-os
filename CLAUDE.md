@@ -273,3 +273,9 @@ return () => supabase.removeChannel(channel);
 const { can } = useRole();
 if (!can("settings")) return null;
 ```
+
+### Marketing site (`/`)
+- `src/app/page.tsx` + `src/components/landing/`. Palette scoped by the `.landing` class in `globals.css` (ivory, charcoal, forest; `--color-forest*`, `--color-ivory*`). `/` is public in middleware
+- Scroll story (`story.tsx`): one order, token 47, goes counter phone → tea master tablet → TV → stock → laptop; the Order 47 rail tracks it. Timeline helpers in `timeline.ts`; miniature screens in `screens.tsx` (all driven by the scroll MotionValue)
+- Tiers: **3D** (desktop, fine pointer, WebGL2, >4 cores) lazy-loads `three/studio.tsx` (React Three Fiber, procedural device models in `three/models.tsx`, screens mapped on with drei `<Html transform>`, on-demand frameloop, camera trucks between stations); **lite** (phones/low power, or `?lite`) uses CSS mockups from `devices.tsx`; **static** for reduced motion. `?3d` forces 3D
+- Our `useFrame` callbacks use priority -1 so they run before drei `<Html>` computes its CSS matrix (otherwise screens lag the device by a frame)

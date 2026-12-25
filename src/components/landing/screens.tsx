@@ -39,12 +39,12 @@ function CounterTile({ name, price, count, press }: { name: string; price: numbe
   const ring = badge;
   return (
     <motion.div style={{ scale: press ?? 1 }} className="relative rounded-xl border bg-card p-2.5 h-[66px] flex flex-col justify-between">
-      <motion.div style={{ opacity: ring }} className="absolute inset-0 rounded-xl ring-2 ring-emerald-500 pointer-events-none" />
+      <motion.div style={{ opacity: ring }} className="absolute inset-0 rounded-xl ring-2 ring-forest pointer-events-none" />
       <p className="text-[11px] font-semibold leading-tight">{name}</p>
       <p className="text-[11px] text-muted-foreground tabular-nums">₹{price}</p>
       {(
         <motion.span style={{ opacity: badge }}
-          className="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+          className="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-forest text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
           <motion.span>{count}</motion.span>
         </motion.span>
       )}
@@ -88,12 +88,12 @@ export function CounterScreen({ p }: { p: P }) {
         </div>
         <div className="grid grid-cols-2 gap-2">
           <span className="h-9 rounded-lg border text-[11px] font-semibold inline-flex items-center justify-center gap-1"><Banknote className="size-3.5" />Cash</span>
-          <motion.span style={{ scale: upiPress }} className="h-9 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1"><Smartphone className="size-3.5" />UPI</motion.span>
+          <motion.span style={{ scale: upiPress }} className="h-9 rounded-lg bg-forest text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1"><Smartphone className="size-3.5" />UPI</motion.span>
         </div>
       </div>
       <motion.div style={{ opacity: toast, y: toastY }}
         className="absolute left-3 right-3 bottom-[104px] rounded-lg bg-foreground text-background text-[10.5px] px-3 py-2 flex items-center gap-2 shadow-lg">
-        <Check className="size-3.5 text-emerald-400 shrink-0" />Token 47 sent to the tea master
+        <Check className="size-3.5 text-forest-soft shrink-0" />Token 47 sent to the tea master
       </motion.div>
     </div>
   );
@@ -141,12 +141,12 @@ function StationTile({ p, name, qty, doneAt, landAt }: { p: P; name: string; qty
         <p className="text-4xl font-black tabular-nums leading-none"><span className="text-base text-muted-foreground font-bold">×</span>{qty}</p>
       </div>
       <div className={cn("grid gap-2", qty > 1 && "grid-cols-2")}>
-        <motion.span style={{ scale: press }} className="h-11 rounded-xl bg-emerald-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+        <motion.span style={{ scale: press }} className="h-11 rounded-xl bg-forest text-white font-semibold text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
           <Check className="size-4" />Done 1
         </motion.span>
-        {qty > 1 && <span className="h-11 rounded-xl border-2 border-emerald-600/40 text-emerald-700 dark:text-emerald-400 font-semibold text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap"><CheckCheck className="size-4" />All {qty}</span>}
+        {qty > 1 && <span className="h-11 rounded-xl border-2 border-forest/40 text-forest dark:text-forest-soft font-semibold text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap"><CheckCheck className="size-4" />All {qty}</span>}
       </div>
-      <motion.div style={{ opacity: done }} className="absolute inset-0 bg-emerald-600 text-white flex flex-col items-center justify-center gap-1">
+      <motion.div style={{ opacity: done }} className="absolute inset-0 bg-forest text-white flex flex-col items-center justify-center gap-1">
         <CheckCheck className="size-8" />
         <span className="font-semibold">Handed over</span>
       </motion.div>
@@ -170,7 +170,7 @@ export function StationScreen({ p }: { p: P }) {
           <p className="text-[10px] text-muted-foreground">to make</p>
         </div>
         <div className="text-right border-l pl-4">
-          <motion.p className="text-2xl font-bold tabular-nums leading-none text-emerald-600">{served}</motion.p>
+          <motion.p className="text-2xl font-bold tabular-nums leading-none text-forest">{served}</motion.p>
           <p className="text-[10px] text-muted-foreground">served today</p>
         </div>
       </div>
@@ -237,7 +237,7 @@ export function StockScreen({ p }: { p: P }) {
           <p className="text-[10px] text-muted-foreground">Reorder below 3 L</p>
         </div>
       </div>
-      <motion.div style={{ opacity: low }} className="rounded-lg border border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400 text-[10.5px] px-2.5 py-2 flex gap-1.5">
+      <motion.div style={{ opacity: low }} className="rounded-lg border border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400 text-[10.5px] px-2.5 py-2 flex gap-1.5">
         <AlertTriangle className="size-3.5 shrink-0" />Milk is running low
       </motion.div>
       <div className="grid grid-cols-2 gap-2">
@@ -264,7 +264,7 @@ const HOURS = [0.22, 0.48, 0.86, 0.62, 0.38, 0.3, 0.44, 0.7, 0.95, 0.58];
 
 function Bar({ p, i, h }: { p: P; i: number; h: number }) {
   const scaleY = useTransform(p, [at(5, 0.05 + i * 0.035), at(5, 0.3 + i * 0.035)], [0.02, h]);
-  return <motion.div style={{ scaleY }} className={cn("flex-1 h-full origin-bottom rounded-t-[4px]", h > 0.8 ? "bg-emerald-600" : "bg-emerald-600/35")} />;
+  return <motion.div style={{ scaleY }} className={cn("flex-1 h-full origin-bottom rounded-t-[4px]", h > 0.8 ? "bg-forest" : "bg-forest/35")} />;
 }
 
 export function DashboardScreen({ p }: { p: P }) {

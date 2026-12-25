@@ -1,7 +1,7 @@
 // Device frames for the landing page. Pure layout; screens go inside.
 import { cn } from "@/lib/utils";
 
-const bezel = "bg-zinc-900 ring-1 ring-black/5 dark:ring-white/10 shadow-[0_50px_90px_-40px_rgb(24_24_27/0.55)]";
+const bezel = "bg-zinc-900 ring-1 ring-black/5 dark:ring-white/10 shadow-[0_50px_90px_-40px_rgb(40_38_28/0.5)]";
 
 export function Phone({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
