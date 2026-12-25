@@ -1,0 +1,23 @@
+// One marketing page per edition: scroll story, pricing, (restaurant) features, closing CTA.
+import { Story } from "./story";
+import { Editions } from "./editions";
+import { RestaurantBento } from "./restaurant-bento";
+import { ClosingCta, SiteFooter, SiteHeader } from "./site-chrome";
+import { RememberEdition } from "./remember-edition";
+import type { Edition } from "./story-content";
+
+export function EditionPage({ edition }: { edition: Edition }) {
+  return (
+    <div className="landing bg-ivory text-charcoal selection:bg-forest selection:text-ivory">
+      <RememberEdition edition={edition} />
+      <SiteHeader edition={edition} />
+      <main>
+        <Story edition={edition} />
+        <Editions focus={edition} />
+        {edition === "restaurant" && <RestaurantBento />}
+        <ClosingCta />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

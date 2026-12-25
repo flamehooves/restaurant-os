@@ -13,7 +13,9 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Html, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { motion, useTransform, type MotionValue } from "motion/react";
 import { at } from "../timeline";
-import { CounterScreen, DashboardScreen, StationScreen, StockScreen, TvScreen } from "../screens";
+import { QRCodeSVG } from "qrcode.react";
+import { SCREENS } from "../device-screens";
+import { TICKET, type Edition } from "../story-content";
 import { Jar, LaptopModel, MilkBottle, PhoneModel, TabletModel, Ticket, TvModel } from "./models";
 
 type P = MotionValue<number>;
@@ -163,7 +165,46 @@ function StockShelf({ p }: { p: P }) {
   );
 }
 
-function Scene({ p }: { p: P }) {
+/** Restaurant: the printed bill with a review QR, lying on the table beside the guest's phone */
+function BillSlip({ p }: { p: P }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const apply = (v: number) => { if (ref.current) ref.current.style.visibility = v > at(4, -0.3) && v < at(5, 0.16) ? "visible" : "hidden"; };
+    apply(p.get());
+    return p.on("change", apply);
+  }, [p]);
+  const base = -0.75;
+  return (
+    <group position={SPOT.stock}>
+      <group position={[0.95, base + 0.006, 0.35]} rotation={[-Math.PI / 2, 0, 0.18]}>
+        <mesh position={[0, 0, -0.004]}>
+          <boxGeometry args={[0.92, 1.5, 0.006]} />
+          <meshStandardMaterial color="#fffdf7" roughness={0.9} />
+        </mesh>
+        <Html ref={ref} transform distanceFactor={(400 * 0.88) / 220} position={[0, 0, 0.001]} zIndexRange={[20, 0]} pointerEvents="none">
+          <div className="landing w-[220px] h-[372px] bg-[#fffdf7] text-charcoal px-4 py-4 font-mono flex flex-col">
+            <p className="text-center text-[12px] font-semibold tracking-[0.14em] uppercase">Spice Route</p>
+            <p className="text-center text-[9.5px] text-charcoal/60">Anna Nagar, Chennai</p>
+            <div className="mt-3 border-t border-dashed border-charcoal/30 pt-2 space-y-1 text-[10.5px]">
+              {[["Paneer Tikka", "280"], ["Butter Naan × 3", "150"], ["Dal Makhani", "240"], ["GST 5%", "34"]].map(([n, v]) => (
+                <div key={n} className="flex justify-between"><span>{n}</span><span>{v}</span></div>
+              ))}
+            </div>
+            <div className="mt-2 border-t border-dashed border-charcoal/30 pt-2 flex justify-between text-[12px] font-semibold"><span>Total</span><span>₹704</span></div>
+            <div className="mt-auto flex flex-col items-center gap-1.5">
+              <QRCodeSVG value="https://restaurant-os-eosin-seven.vercel.app" size={92} fgColor="#1c1e1b" bgColor="#fffdf7" />
+              <p className="text-[9.5px] text-charcoal/60 text-center">Scan to rate your meal</p>
+            </div>
+          </div>
+        </Html>
+      </group>
+      <ContactShadows position={[0.9, base + 0.001, 0.3]} scale={[3, 2.4]} resolution={256} blur={2} opacity={0.3} far={0.6} color="#2a2b22" frames={1} />
+    </group>
+  );
+}
+
+function Scene({ p, edition }: { p: P; edition: Edition }) {
+  const Sc = SCREENS[edition];
   const hero = useRef<THREE.Group>(null);
   useFrame(() => {
     // Hero: the counter phone settles from a lazy angle to a three-quarter view
@@ -180,16 +221,16 @@ function Scene({ p }: { p: P }) {
     <>
       {/* Counter phone */}
       <group position={SPOT.phone}>
-        <PhoneModel ref={hero} p={p} show={v => v < at(2, 0.16)}><CounterScreen p={p} /></PhoneModel>
+        <PhoneModel ref={hero} p={p} show={v => v < at(2, 0.16)}><Sc.phone p={p} /></PhoneModel>
         <ContactShadows position={[0, -1.05, 0]} scale={2.4} resolution={256} blur={2.6} opacity={0.38} far={1.2} color="#2a2b22" />
       </group>
 
-      <Ticket p={p} from={ticketFrom} to={ticketTo} range={[at(2, -0.2), at(2, 0.18)]} />
+      <Ticket p={p} from={ticketFrom} to={ticketTo} range={[at(2, -0.2), at(2, 0.18)]} ticket={TICKET[edition]} />
 
       {/* Tea master tablet, landscape on a slight lean */}
       <group position={SPOT.tablet}>
         <TabletModel p={p} show={v => v > at(2, -0.3) && v < at(3, 0.16)} rotation={[-0.06, -0.34, 0]}>
-          <StationScreen p={p} />
+          <Sc.tablet p={p} />
         </TabletModel>
         <ContactShadows position={[0, -1.1, 0]} scale={[3.6, 1.6]} resolution={256} blur={2.6} opacity={0.32} far={1.4} color="#2a2b22" frames={1} />
       </group>
@@ -197,28 +238,28 @@ function Scene({ p }: { p: P }) {
       {/* Token TV */}
       <group position={SPOT.tv}>
         <TvModel p={p} show={v => v > at(3, -0.3) && v < at(4, 0.16)} rotation={[0, -0.3, 0]}>
-          <TvScreen p={p} />
+          <Sc.tv p={p} />
         </TvModel>
         <ContactShadows position={[0, -1.465, 0]} scale={[4.2, 1.8]} resolution={256} blur={2} opacity={0.4} far={1} color="#2a2b22" frames={1} />
       </group>
 
       {/* Stock: phone with the stock screen beside the milk and jars */}
       <group position={SPOT.stock.clone().add(V(-0.8, 0.15, -0.35))}>
-        <PhoneModel p={p} show={v => v > at(4, -0.3) && v < at(5, 0.16)} rotation={[0.04, 0.28, 0]}><StockScreen p={p} /></PhoneModel>
+        <PhoneModel p={p} show={v => v > at(4, -0.3) && v < at(5, 0.16)} rotation={[0.04, 0.28, 0]}><Sc.phone2 p={p} /></PhoneModel>
       </group>
-      <StockShelf p={p} />
+      {edition === "tea_shop" ? <StockShelf p={p} /> : <BillSlip p={p} />}
 
       {/* Owner's laptop */}
       <LaptopModel p={p} show={v => v > at(5, -0.3)} position={SPOT.laptop} rotation={[0, -0.42, 0]}
         lid={v => 0.55 - 0.8 * ease(THREE.MathUtils.clamp((v - at(5, -0.2)) / (at(5, 0.1) - at(5, -0.2)), 0, 1))}>
-        <DashboardScreen p={p} />
+        <Sc.laptop p={p} />
       </LaptopModel>
       <ContactShadows position={[SPOT.laptop.x, SPOT.laptop.y - 0.03, SPOT.laptop.z]} scale={[4, 3]} resolution={256} blur={2.2} opacity={0.4} far={1.2} color="#2a2b22" frames={1} />
     </>
   );
 }
 
-export default function StudioCanvas({ p, onReady }: { p: P; onReady?: () => void }) {
+export default function StudioCanvas({ p, edition, onReady }: { p: P; edition: Edition; onReady?: () => void }) {
   const [dpr, setDpr] = useState(1.75);
   return (
     <Canvas
@@ -236,7 +277,7 @@ export default function StudioCanvas({ p, onReady }: { p: P; onReady?: () => voi
       <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.75)} />
       <Studio />
       <Rig p={p} />
-      <Scene p={p} />
+      <Scene p={p} edition={edition} />
     </Canvas>
   );
 }

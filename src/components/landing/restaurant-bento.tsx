@@ -32,7 +32,7 @@ function Feature({ n, title, body, children }: { n: string; title: string; body:
 
 export function RestaurantBento() {
   return (
-    <section id="restaurants" className="mx-auto max-w-[1320px] px-5 sm:px-8 py-24 sm:py-36 scroll-mt-16">
+    <section id="features" className="mx-auto max-w-[1320px] px-5 sm:px-8 py-24 sm:py-36 scroll-mt-16">
       <Reveal className="grid lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8">
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-charcoal/50">Restaurant edition</p>

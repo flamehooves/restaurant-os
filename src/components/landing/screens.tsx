@@ -12,14 +12,14 @@ import { at } from "./timeline";
 type P = MotionValue<number>;
 
 /** How many of the thresholds have been passed */
-function useStep(p: P, thresholds: number[]) {
+export function useStep(p: P, thresholds: number[]) {
   return useTransform(p, v => thresholds.filter(t => v >= t).length);
 }
 /** A quick press (scale dip) at each time */
-function usePress(p: P, times: number[], e = 0.005) {
+export function usePress(p: P, times: number[], e = 0.005) {
   return useTransform(p, times.flatMap(t => [t - e, t, t + e]), times.flatMap(() => [1, 0.92, 1]));
 }
-const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
+export const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 
 // ─── 1. Counter ───────────────────────────────────────────────────────────────
 
@@ -101,7 +101,7 @@ export function CounterScreen({ p }: { p: P }) {
 
 // ─── Ticket flying from the counter to the station ───────────────────────────
 
-export function FlyingTicket({ p }: { p: P }) {
+export function FlyingTicket({ p, ticket }: { p: P; ticket: { label: string; number: string; lines: string[] } }) {
   const r = [at(2, -0.2), at(2, 0.02), at(2, 0.18), at(2, 0.24)];
   const opacity = useTransform(p, r, [0, 1, 1, 0]);
   const x = useTransform(p, r, [-60, 40, 20, 20]);
@@ -110,13 +110,12 @@ export function FlyingTicket({ p }: { p: P }) {
   const scale = useTransform(p, r, [0.7, 1.05, 0.9, 0.8]);
   return (
     <motion.div style={{ opacity, x, y, rotate, scale }}
-      className="absolute left-1/2 top-1/2 -ml-[110px] -mt-8 w-[220px] rounded-xl bg-card border shadow-[0_24px_50px_-20px_rgb(24_24_27/0.45)] p-3 z-20 pointer-events-none">
-      <div className="flex items-baseline justify-between">
-        <span className="text-[11px] text-muted-foreground">Token</span>
-        <span className="text-xl font-bold tabular-nums">47</span>
+      className="absolute left-1/2 top-1/2 -ml-[110px] -mt-8 w-[220px] bg-[#fffdf7] text-charcoal shadow-[0_24px_50px_-20px_rgb(40_38_28/0.45)] px-4 py-3.5 z-20 pointer-events-none font-mono">
+      <div className="flex items-baseline justify-between border-b border-dashed border-charcoal/25 pb-1.5">
+        <span className="text-[10px] uppercase tracking-[0.18em] text-charcoal/60">{ticket.label}</span>
+        <span className="text-2xl font-semibold tabular-nums">{ticket.number}</span>
       </div>
-      <p className="text-xs font-medium">2 × Masala Chai</p>
-      <p className="text-xs font-medium">1 × Filter Coffee</p>
+      <div className="mt-2 space-y-0.5">{ticket.lines.map(l => <p key={l} className="text-[13px]">{l}</p>)}</div>
     </motion.div>
   );
 }

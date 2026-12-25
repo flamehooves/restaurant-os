@@ -278,8 +278,8 @@ export function Jar({ p, level, radius, height, fill, grain, lid, title, sub, ..
 }
 
 /** Paper order ticket that flies from the counter phone to the tea master */
-export function Ticket({ p, from, to, range, ...props }: {
-  p: P; from: THREE.Vector3; to: THREE.Vector3; range: [number, number];
+export function Ticket({ p, from, to, range, ticket, ...props }: {
+  p: P; from: THREE.Vector3; to: THREE.Vector3; range: [number, number]; ticket: { label: string; number: string; lines: string[] };
 } & React.ComponentProps<"group">) {
   const g = useRef<THREE.Group>(null);
   const el = useRef<HTMLDivElement>(null);
@@ -305,11 +305,10 @@ export function Ticket({ p, from, to, range, ...props }: {
       <Html ref={el} transform distanceFactor={(400 * 0.82) / 220} zIndexRange={[20, 0]} pointerEvents="none">
         <div className="landing w-[220px] bg-[#fffdf7] text-charcoal px-4 py-3.5 shadow-[0_18px_40px_-18px_rgb(28_30_27/0.5)] font-mono">
           <div className="flex items-baseline justify-between border-b border-dashed border-charcoal/25 pb-1.5">
-            <span className="text-[10px] uppercase tracking-[0.18em] text-charcoal/60">Token</span>
-            <span className="text-2xl font-semibold tabular-nums">47</span>
+            <span className="text-[10px] uppercase tracking-[0.18em] text-charcoal/60">{ticket.label}</span>
+            <span className="text-2xl font-semibold tabular-nums">{ticket.number}</span>
           </div>
-          <p className="mt-2 text-[13px]">2 × Masala Chai</p>
-          <p className="text-[13px]">1 × Filter Coffee</p>
+          <div className="mt-2 space-y-0.5">{ticket.lines.map(l => <p key={l} className="text-[13px]">{l}</p>)}</div>
         </div>
       </Html>
     </group>
