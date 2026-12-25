@@ -17,7 +17,7 @@ export type RailStep = { scene: number; label: string; before: string; after: st
 
 export const COPY: Record<Edition, SceneCopy[]> = {
   tea_shop: [
-    { tag: "Tea shop", title: "Run the counter, not the chaos.", body: "Billing, a tea master screen, token display and stock for tea stalls, coffee counters and tiffin shops. Works on the phone you already have." },
+    { tag: "Cafes and tea shops", title: "Run your cafe, not the chaos.", body: "Billing, a tea master screen, token display and stock for cafes, tea stalls and coffee counters. Works on the phone you already have." },
     { tag: "Counter", title: "Two teas. One tap.", body: "The cashier taps the items, takes cash or UPI, and the order gets a token number." },
     { tag: "Tea master", title: "The tea master already knows.", body: "Orders reach the station screen the moment they are billed. Make it, tap Done, hand it over." },
     { tag: "Token display", title: "Token 47, please collect.", body: "A TV by the counter shows what is being made and what is ready. Six themes to suit your shop." },
@@ -25,7 +25,7 @@ export const COPY: Record<Edition, SceneCopy[]> = {
     { tag: "Owner", title: "Your day, at a glance.", body: "Sales, best sellers and busy hours on any phone or laptop, updated with every bill." },
   ],
   restaurant: [
-    { tag: "Restaurant", title: "Run the floor, not the chaos.", body: "Table orders, QR menus, a kitchen display, billing and reviews for restaurants. On the phones and tablets you already have." },
+    { tag: "Restaurants", title: "Run your restaurant, not the chaos.", body: "Table orders, QR menus, a kitchen display, billing and reviews for restaurants. On the phones and tablets you already have." },
     { tag: "Waiter", title: "Table 4 is ordering.", body: "The waiter takes the order on a phone, or guests scan the QR on the table and order for themselves." },
     { tag: "Kitchen", title: "The kitchen already knows.", body: "Tickets land on the kitchen display the moment they are sent. Cooks tick each dish as it is ready." },
     { tag: "Billing", title: "No bill before the food.", body: "The bill stays locked until every dish is served. Then it is one tap for cash, card or UPI, and the table is free again." },

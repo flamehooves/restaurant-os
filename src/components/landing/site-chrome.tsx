@@ -31,6 +31,7 @@ function EditionSwitch({ edition }: { edition: Edition }) {
 
 export function SiteHeader({ edition }: { edition?: Edition }) {
   return (
+    <>
     <header className="fixed inset-x-0 top-0 z-30 h-16 bg-ivory/80 backdrop-blur-md border-b border-charcoal/[0.08]">
       <nav className="mx-auto max-w-[1320px] h-full px-5 sm:px-8 flex items-center gap-8">
         <Link href="/?choose" aria-label="Restos home"><Logo /></Link>
@@ -51,10 +52,12 @@ export function SiteHeader({ edition }: { edition?: Edition }) {
           </Link>
         </div>
       </nav>
-      {edition && (
-        <div className="sm:hidden absolute right-5 top-[4.5rem]"><EditionSwitch edition={edition} /></div>
-      )}
     </header>
+    {/* Phones: the switch sits under the header at the top of the page and scrolls away */}
+    {edition && (
+      <div className="sm:hidden absolute right-5 top-[4.5rem] z-20"><EditionSwitch edition={edition} /></div>
+    )}
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
-// One marketing page per edition: scroll story, pricing, (restaurant) features, closing CTA.
+// One marketing page per edition: scroll story, Inside Restos snapshots, pricing, (restaurant) features, closing CTA.
 import { Story } from "./story";
 import { Editions } from "./editions";
+import { Snapshots } from "./snapshots";
 import { RestaurantBento } from "./restaurant-bento";
 import { ClosingCta, SiteFooter, SiteHeader } from "./site-chrome";
 import { RememberEdition } from "./remember-edition";
@@ -13,6 +14,7 @@ export function EditionPage({ edition }: { edition: Edition }) {
       <SiteHeader edition={edition} />
       <main>
         <Story edition={edition} />
+        <Snapshots edition={edition} />
         <Editions focus={edition} />
         {edition === "restaurant" && <RestaurantBento />}
         <ClosingCta />
