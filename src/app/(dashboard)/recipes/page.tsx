@@ -1104,81 +1104,11 @@ function RecipeEditor({
           />
         </div>
 
-        {/* Instructions */}
-        <div>
-          <Label className="text-xs mb-1 block">Instructions</Label>
-          <Textarea
-            className="text-sm font-mono"
-            value={editInstructions}
-            onChange={(e) => setEditInstructions(e.target.value)}
-            placeholder="Step-by-step instructions…"
-            rows={5}
-          />
-        </div>
-
-        {/* Row: serving size + target portions */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label className="text-xs mb-1 block">Serving Size</Label>
-            <Input
-              className="h-8 text-sm"
-              value={editServingSize}
-              onChange={(e) => setEditServingSize(e.target.value)}
-              placeholder="e.g. 1 plate"
-            />
-          </div>
-          <div>
-            <Label className="text-xs mb-1 block">Target Portions / day</Label>
-            <Input
-              className="h-8 text-sm"
-              type="number"
-              min={0}
-              value={editTargetPortions}
-              onChange={(e) => setEditTargetPortions(e.target.value)}
-              placeholder="e.g. 20"
-            />
-          </div>
-        </div>
-
-        {/* Linked menu item */}
-        <div>
-          <Label className="text-xs mb-1 block">Linked Menu Item</Label>
-          <Select value={editMenuItemId} onValueChange={setEditMenuItemId}>
-            <SelectTrigger className="h-8 text-sm">
-              <SelectValue placeholder="None" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">None</SelectItem>
-              {allMenuItems.map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.name} #{m.item_code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Active toggle */}
-        <div className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            id="is-active"
-            checked={editIsActive}
-            onChange={(e) => setEditIsActive(e.target.checked)}
-            className="accent-foreground"
-          />
-          <Label htmlFor="is-active" className="text-sm cursor-pointer">
-            Recipe is active (uncheck to archive)
-          </Label>
-        </div>
-
         {/* Ingredients */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-baseline justify-between mb-2">
             <Label className="text-xs">Ingredients</Label>
-            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={addRow}>
-              <Plus className="size-3" /> Add Ingredient
-            </Button>
+            <span className="text-[11px] text-muted-foreground">Used for stock and &ldquo;can make&rdquo;</span>
           </div>
           {editIngredients.length > 0 ? (
             <div className="rounded-lg border overflow-hidden">
@@ -1248,11 +1178,87 @@ function RecipeEditor({
                 </tbody>
               </table>
             </div>
-          ) : (
-            <p className="text-xs text-muted-foreground py-2">
-              No ingredients added. Click &ldquo;Add Ingredient&rdquo; to start.
-            </p>
+          ) : null}
+          {/* Right under the list, so the next one is always one tap away */}
+          <button
+            type="button"
+            onClick={addRow}
+            className="press-squash mt-2 w-full h-10 rounded-lg border border-dashed text-sm font-medium text-muted-foreground hover:text-foreground hover:border-foreground/40 hover:bg-muted/40 inline-flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Plus className="size-4" />
+            {editIngredients.length ? "Add another ingredient" : "Add ingredient"}
+          </button>
+          {allIngredients.length === 0 && (
+            <p className="mt-2 text-xs text-muted-foreground">No stock items yet. Add them in Inventory first, then pick them here.</p>
           )}
+        </div>
+
+        {/* Instructions */}
+        <div>
+          <Label className="text-xs mb-1 block">Instructions</Label>
+          <Textarea
+            className="text-sm font-mono"
+            value={editInstructions}
+            onChange={(e) => setEditInstructions(e.target.value)}
+            placeholder="Step-by-step method. Put ingredients in the list above so stock can use them."
+            rows={5}
+          />
+        </div>
+
+        {/* Row: serving size + target portions */}
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label className="text-xs mb-1 block">Serving Size</Label>
+            <Input
+              className="h-8 text-sm"
+              value={editServingSize}
+              onChange={(e) => setEditServingSize(e.target.value)}
+              placeholder="e.g. 1 plate"
+            />
+          </div>
+          <div>
+            <Label className="text-xs mb-1 block">Target Portions / day</Label>
+            <Input
+              className="h-8 text-sm"
+              type="number"
+              min={0}
+              value={editTargetPortions}
+              onChange={(e) => setEditTargetPortions(e.target.value)}
+              placeholder="e.g. 20"
+            />
+          </div>
+        </div>
+
+        {/* Linked menu item */}
+        <div>
+          <Label className="text-xs mb-1 block">Linked Menu Item</Label>
+          <Select value={editMenuItemId} onValueChange={setEditMenuItemId}>
+            <SelectTrigger className="h-8 text-sm">
+              <SelectValue placeholder="None" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">None</SelectItem>
+              {allMenuItems.map((m) => (
+                <SelectItem key={m.id} value={m.id}>
+                  {m.name} #{m.item_code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Active toggle */}
+        <div className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            id="is-active"
+            checked={editIsActive}
+            onChange={(e) => setEditIsActive(e.target.checked)}
+            className="accent-foreground"
+          />
+          <Label htmlFor="is-active" className="text-sm cursor-pointer">
+            Recipe is active (uncheck to archive)
+          </Label>
         </div>
 
         {/* Visibility */}
