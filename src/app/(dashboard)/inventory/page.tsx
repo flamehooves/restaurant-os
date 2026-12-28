@@ -142,6 +142,9 @@ function expiryStatus(expiry_date: string | null): "expired" | "critical" | "soo
   return null;
 }
 
+/** Expired, or expiring within 5 days (what the badge and the Near expiry filter show) */
+const isNearExpiry = (i: { expiry_date: string | null }) => expiryStatus(i.expiry_date) !== null;
+
 function ExpiryBadge({ expiry_date }: { expiry_date: string | null }) {
   if (!expiry_date) return null;
   const status = expiryStatus(expiry_date);
@@ -650,7 +653,7 @@ export default function InventoryPage() {
   const [recipes, setRecipes] = useState<RecipeWithIngredients[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState<IngCategory | "all">("all");
+  const [activeCategory, setActiveCategory] = useState<IngCategory | "all" | "expiring">("all");
   const [showPanel, setShowPanel] = useState(false);
   const [editingIng, setEditingIng] = useState<Ingredient | null>(null);
   const [stockPopover, setStockPopover] = useState<string | null>(null); // ingredient id
@@ -698,8 +701,8 @@ export default function InventoryPage() {
       (acc, i) => acc + i.current_stock * i.cost_per_unit,
       0
     );
-    const categoryCount = new Set(ingredients.map((i) => i.category)).size;
-    return { total: ingredients.length, lowStockCount, totalValue, categoryCount };
+    const nearExpiryCount = ingredients.filter(isNearExpiry).length;
+    return { total: ingredients.length, lowStockCount, totalValue, nearExpiryCount };
   }, [ingredients]);
 
   // ── Filtered + sorted list ────────────────────────────────────────────────────
@@ -712,10 +715,13 @@ export default function InventoryPage() {
           i.name.toLowerCase().includes(q) ||
           (i.supplier ?? "").toLowerCase().includes(q);
         const matchCat =
-          activeCategory === "all" || i.category === activeCategory;
+          activeCategory === "all" ||
+          (activeCategory === "expiring" ? isNearExpiry(i) : i.category === activeCategory);
         return matchSearch && matchCat;
       })
       .sort((a, b) => {
+        // Near expiry: soonest first
+        if (activeCategory === "expiring") return (a.expiry_date ?? "").localeCompare(b.expiry_date ?? "");
         let val = 0;
         if (sortField === "name") val = a.name.localeCompare(b.name);
         else if (sortField === "stock") val = a.current_stock - b.current_stock;
@@ -816,7 +822,7 @@ export default function InventoryPage() {
         subtitle={
           loading
             ? "Loading…"
-            : `${stats.total} ingredients · ${stats.lowStockCount} low stock`
+            : `${stats.total} ingredients · ${stats.lowStockCount} low stock · ${stats.nearExpiryCount} near expiry`
         }
       >
         <Button
@@ -847,7 +853,6 @@ export default function InventoryPage() {
                 icon: null,
                 color: "",
               },
-              { label: "Categories", value: stats.categoryCount, icon: null, color: "" },
             ].map((s) => (
               <div key={s.label} className="p-3 text-center">
                 <div className={cn("text-base font-bold tabular-nums", s.color)}>
@@ -856,6 +861,16 @@ export default function InventoryPage() {
                 <div className="text-[12px] text-muted-foreground mt-0.5">{s.label}</div>
               </div>
             ))}
+            <button
+              onClick={() => setActiveCategory(activeCategory === "expiring" ? "all" : "expiring")}
+              aria-pressed={activeCategory === "expiring"}
+              className={cn("p-3 text-center hover:bg-muted/60 transition-colors", activeCategory === "expiring" && "bg-muted")}
+            >
+              <div className={cn("text-base font-bold tabular-nums", stats.nearExpiryCount > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>
+                {stats.nearExpiryCount}
+              </div>
+              <div className="text-[12px] text-muted-foreground mt-0.5">Near expiry</div>
+            </button>
           </div>
 
           {/* Category filter tabs */}
@@ -872,6 +887,23 @@ export default function InventoryPage() {
               )}
             >
               All
+            </button>
+            <button
+              onClick={() => setActiveCategory("expiring")}
+              aria-pressed={activeCategory === "expiring"}
+              className={cn(
+                "press-squash relative z-10 shrink-0 px-2.5 py-1 rounded-full text-[13px] font-medium transition-colors duration-200 inline-flex items-center gap-1.5",
+                activeCategory === "expiring"
+                  ? "text-background"
+                  : "text-red-600 dark:text-red-400 hover:bg-muted"
+              )}
+            >
+              Near expiry
+              {stats.nearExpiryCount > 0 && (
+                <span className={cn("min-w-4 h-4 px-1 rounded-full text-[10px] leading-4 tabular-nums", activeCategory === "expiring" ? "bg-background/20" : "bg-red-100 dark:bg-red-900/40")}>
+                  {stats.nearExpiryCount}
+                </span>
+              )}
             </button>
             {CATEGORIES.map((cat) => (
               <button
@@ -920,12 +952,14 @@ export default function InventoryPage() {
               <div className="flex flex-col items-center justify-center py-16 text-center px-6">
                 <Package className="size-8 text-muted-foreground mb-3" />
                 <p className="text-sm font-medium mb-1">
-                  {ingredients.length === 0 ? "No ingredients yet" : "No results found"}
+                  {ingredients.length === 0 ? "No ingredients yet" : activeCategory === "expiring" ? "Nothing near expiry" : "No results found"}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {ingredients.length === 0
                     ? "Click \"Add Ingredient\" to get started"
-                    : "Try a different search or category"}
+                    : activeCategory === "expiring"
+                      ? "Nothing is expired or expiring in the next 5 days. Set an expiry date when you edit an item."
+                      : "Try a different search or category"}
                 </p>
               </div>
             ) : (

@@ -105,6 +105,11 @@ All in `globals.css` (Motion system block) + small components; everything is dis
 - Sort menu: most/least sold, fewest/most left to make, name. Items with no recipe show "No recipe"
 - NOTE: ingredient `current_stock` is NOT auto-deducted on sale — it only changes via manual Inventory edits
 
+### Inventory: near expiry
+- `ingredients.expiry_date` (migration `009_ingredient_expiry.sql`), set in the Inventory add/edit panel
+- Expired or within 5 days counts as near expiry (`expiryStatus` / `isNearExpiry` in `(dashboard)/inventory/page.tsx`): red/amber badge on the row, a **Near expiry** stat tile (click to filter) and filter chip, soonest first
+- One date per item (not per batch); the tea `/stock` page has no expiry yet
+
 ### Kitchen item ready toggles
 - Each item on a New/Preparing kitchen card has a switch (or tap the row) that sets `kitchen_order_items.is_ready` / `ready_at` (migration `012_kitchen_item_ready.sql`)
 - Ticking an item on a New order moves it to Preparing; ticking the last item moves the order to Ready automatically
