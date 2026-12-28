@@ -5,53 +5,24 @@
 // billed, made by the tea master, called on the TV, taken out of stock and counted.
 // Restaurant: Table 4 orders, the kitchen cooks, the bill unlocks, the guest reviews.
 //
-// Three tiers, picked on the client:
-//  - 3D: desktops with a fine pointer, WebGL2 and enough cores/memory get the
-//    React Three Fiber studio (lazy-loaded; the 2D stage shows until it is ready).
-//  - Lite: phones, tablets and low-powered machines get the CSS device mockups.
-//  - Static: prefers-reduced-motion gets every scene stacked, finished, no scrubbing.
-// Scroll position drives everything through MotionValues (no React state while scrolling).
+// The opening scene is the hero: a real food photo, the phone and three cards from
+// real screens. Then each device (phone, tablet, TV, phone, laptop) takes its turn.
+// Scroll drives everything through MotionValues (no React state while scrolling); a
+// light spring smooths the devices so they glide rather than tick with the wheel.
+// prefers-reduced-motion gets every scene stacked, finished, no scrubbing.
 
-import { useRef, useState, useSyncExternalStore } from "react";
-import dynamic from "next/dynamic";
+import { useRef } from "react";
 import Link from "next/link";
-import { motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { ArrowRight } from "lucide-react";
+import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
+import { ArrowRight, Check } from "lucide-react";
 import { Phone, Tablet, Tv, Laptop } from "./devices";
 import { FlyingTicket } from "./screens";
 import { SCREENS } from "./device-screens";
-import { COPY, RAIL, TICKET, type Edition, type RailStep, type SceneCopy } from "./story-content";
+import { HeroCallouts, HeroPhoto } from "./hero-scene";
+import { COPY, HERO_POINTS, RAIL, TICKET, type Edition, type RailStep, type SceneCopy } from "./story-content";
 import { S, SCENES, at } from "./timeline";
 
-const StudioCanvas = dynamic(() => import("./three/studio"), { ssr: false });
-
 type P = MotionValue<number>;
-
-
-// ─── Device tier ─────────────────────────────────────────────────────────────
-
-type Tier = "pending" | "3d" | "lite";
-let cachedTier: Tier | null = null;
-
-function detectTier(): Tier {
-  if (cachedTier) return cachedTier;
-  const q = new URLSearchParams(window.location.search);
-  if (q.has("lite")) return (cachedTier = "lite");
-  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  const wide = window.matchMedia("(min-width: 1024px) and (pointer: fine)").matches;
-  const strong = (nav.hardwareConcurrency ?? 8) > 4 && (nav.deviceMemory ?? 8) >= 4 && !nav.connection?.saveData;
-  let webgl2 = false;
-  try {
-    const ctx = document.createElement("canvas").getContext("webgl2");
-    webgl2 = !!ctx;
-    ctx?.getExtension("WEBGL_lose_context")?.loseContext();
-  } catch { /* no WebGL */ }
-  return (cachedTier = (wide && strong && webgl2) || q.has("3d") ? "3d" : "lite");
-}
-const noSubscribe = () => () => {};
-function useTier(): Tier {
-  return useSyncExternalStore(noSubscribe, detectTier, () => "pending");
-}
 
 // ─── Copy ────────────────────────────────────────────────────────────────────
 
@@ -69,45 +40,41 @@ function useFade(p: P, i: number) {
   };
 }
 
-function SceneText({ p, i, c }: { p: P; i: number; c: SceneCopy }) {
+function SceneText({ p, i, c, edition }: { p: P; i: number; c: SceneCopy; edition: Edition }) {
   const style = useFade(p, i);
   return (
     <motion.div style={style} className="absolute inset-0 flex flex-col justify-center">
-      <Copy i={i} c={c} />
+      <Copy i={i} c={c} edition={edition} />
     </motion.div>
   );
 }
 
-function Copy({ i, c }: { i: number; c: SceneCopy }) {
-  const tag = (
-    <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-charcoal/50">
-      <span className="text-forest">{String(i + 1).padStart(2, "0")}</span>
-      <span className="mx-3 inline-block w-6 h-px align-middle bg-charcoal/25" />
-      {c.tag}
-    </p>
-  );
+function Copy({ i, c, edition }: { i: number; c: SceneCopy; edition: Edition }) {
   if (i === 0) {
     return (
       <div>
-        {tag}
-        <h1 className="mt-6 text-[2.6rem] leading-[1] sm:text-[3.6rem] lg:text-[4.4rem] xl:text-[5rem] font-semibold tracking-[-0.04em] text-charcoal text-balance">{c.title}</h1>
-        <p className="mt-6 text-[1.05rem] sm:text-[1.15rem] text-charcoal/65 leading-relaxed max-w-[38ch]">{c.body}</p>
-        <div className="mt-9 flex flex-wrap items-center gap-6">
-          <Link href="/login" className="press-squash h-12 pl-6 pr-5 rounded-full bg-charcoal text-ivory text-[15px] font-medium inline-flex items-center gap-2.5 whitespace-nowrap hover:bg-forest-deep transition-colors">
-            Get started <ArrowRight className="size-4" strokeWidth={1.75} />
+        <h1 className="text-[2.5rem] leading-[1.02] sm:text-[3.4rem] lg:text-[3.9rem] xl:text-[4.3rem] font-semibold tracking-[-0.04em] text-charcoal text-balance">{c.title}</h1>
+        <p className="mt-5 text-[1.05rem] sm:text-[1.12rem] text-charcoal/60 leading-relaxed max-w-[40ch]">{c.body}</p>
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <Link href="/login" className="press-squash h-12 pl-6 pr-5 rounded-full bg-charcoal text-paper text-[15px] font-medium inline-flex items-center gap-2.5 whitespace-nowrap shadow-[0_10px_24px_-12px_rgb(18_20_24/0.6)] hover:bg-forest-deep transition-colors">
+            Get started <ArrowRight className="size-4" strokeWidth={2} />
           </Link>
-          <a href="#pricing" className="text-[15px] font-medium text-charcoal underline decoration-charcoal/25 underline-offset-[6px] hover:decoration-charcoal whitespace-nowrap">
+          <a href="#pricing" className="press-squash h-12 px-6 rounded-full bg-white text-charcoal text-[15px] font-medium inline-flex items-center ring-1 ring-charcoal/10 whitespace-nowrap hover:ring-charcoal/25 transition-shadow">
             See pricing
           </a>
         </div>
+        <ul className="mt-8 hidden sm:flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-charcoal/60">
+          {HERO_POINTS[edition].map(t => (
+            <li key={t} className="flex items-center gap-2"><Check className="size-4 text-forest" strokeWidth={2.25} />{t}</li>
+          ))}
+        </ul>
       </div>
     );
   }
   return (
     <div>
-      {tag}
-      <h2 className="mt-5 text-[2.1rem] sm:text-[2.8rem] lg:text-[3.4rem] xl:text-[3.8rem] font-semibold tracking-[-0.035em] leading-[1.02] text-charcoal text-balance">{c.title}</h2>
-      <p className="mt-5 text-[1.02rem] sm:text-[1.1rem] text-charcoal/65 leading-relaxed max-w-[36ch]">{c.body}</p>
+      <h2 className="text-[2rem] sm:text-[2.6rem] lg:text-[3.1rem] xl:text-[3.4rem] font-semibold tracking-[-0.035em] leading-[1.04] text-charcoal text-balance">{c.title}</h2>
+      <p className="mt-5 text-[1.02rem] sm:text-[1.1rem] text-charcoal/60 leading-relaxed max-w-[38ch]">{c.body}</p>
     </div>
   );
 }
@@ -121,9 +88,11 @@ function Step({ p, step }: { p: P; step: RailStep }) {
   const value = useTransform(p, v => (v >= step.t ? step.after : step.before));
   return (
     <motion.li style={{ opacity }} className="min-w-0 list-none">
-      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-charcoal/55 flex items-center gap-2">
-        <span className="relative size-2 rounded-full border border-forest">
-          <motion.span style={{ opacity: done }} className="absolute inset-0 rounded-full bg-forest" />
+      <p className="text-[12px] text-charcoal/50 flex items-center gap-2">
+        <span className="relative grid place-items-center size-4 rounded-full ring-1 ring-charcoal/20 bg-white">
+          <motion.span style={{ opacity: done }} className="absolute inset-0 grid place-items-center rounded-full bg-forest text-paper">
+            <Check className="size-2.5" strokeWidth={3} />
+          </motion.span>
         </span>
         {step.label}
       </p>
@@ -138,20 +107,22 @@ function OrderRail({ p, edition }: { p: P; edition: Edition }) {
   const show = useTransform(p, [at(0, 0.55), at(0, 0.85)], [0, 1]);
   return (
     <motion.div style={{ opacity: show }} className="hidden md:block absolute inset-x-0 bottom-0 z-10 pointer-events-none">
-      <div className="mx-auto max-w-[1320px] px-8 pb-7">
-        <div className="relative h-px bg-charcoal/12">
-          <motion.div style={{ scaleX: progress }} className="absolute inset-0 origin-left bg-forest" />
+      <div className="mx-auto max-w-[1320px] px-8 pb-6">
+        <div className="rounded-[22px] bg-white/75 backdrop-blur-xl ring-1 ring-charcoal/[0.07] shadow-[0_20px_40px_-28px_rgb(18_20_24/0.35)] px-6 pt-4 pb-4">
+        <div className="relative h-[3px] rounded-full bg-charcoal/[0.07] overflow-hidden">
+          <motion.div style={{ scaleX: progress }} className="absolute inset-0 origin-left rounded-full bg-forest" />
         </div>
-        <ol className="mt-4 grid grid-cols-[130px_repeat(5,minmax(0,1fr))] gap-6">
-          <li className="list-none font-mono text-[10px] uppercase tracking-[0.2em] text-charcoal/55 leading-relaxed">{rail.title}<br /><span className="text-charcoal">{rail.sub}</span></li>
+        <ol className="mt-3.5 grid grid-cols-[130px_repeat(5,minmax(0,1fr))] gap-6">
+          <li className="list-none text-[12px] text-charcoal/50 leading-relaxed"><span className="font-semibold text-charcoal">{rail.title}</span><br />{rail.sub}</li>
           {rail.steps.map(s => <Step key={s.label} p={p} step={s} />)}
         </ol>
+        </div>
       </div>
     </motion.div>
   );
 }
 
-// ─── 2D devices (lite tier and reduced motion) ───────────────────────────────
+// ─── Devices ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Device visible from scene `from` up to scene `to`: rises in, lifts away */
 function useFly(p: P, from: number, to: number) {
@@ -161,9 +132,9 @@ function useFly(p: P, from: number, to: number) {
   const input = [first ? 0 : a - F * 0.4, first ? 0 : a + F * 0.6, last ? 1 : b - F, last ? 1 : b];
   return {
     opacity: useTransform(p, input, [first ? 1 : 0, 1, 1, last ? 1 : 0]),
-    y: useTransform(p, input, [first ? 0 : 120, 0, 0, last ? 0 : -140]),
-    rotateX: useTransform(p, input, [first ? 0 : 24, 0, 0, last ? 0 : -18]),
-    scale: useTransform(p, input, [first ? 1 : 0.88, 1, 1, last ? 1 : 0.86]),
+    y: useTransform(p, input, [first ? 0 : 110, 0, 0, last ? 0 : -120]),
+    rotateX: useTransform(p, input, [first ? 0 : 12, 0, 0, last ? 0 : -8]),
+    scale: useTransform(p, input, [first ? 1 : 0.92, 1, 1, last ? 1 : 0.92]),
   };
 }
 
@@ -174,19 +145,23 @@ function Devices({ p, only, edition }: { p: P; only?: number; edition: Edition }
   const tv = useFly(p, 3, 4);
   const stock = useFly(p, 4, 5);
   const dash = useFly(p, 5, 6);
+  // Opening pose: leaning on the photo, a little to the left; it straightens as you scroll
   const tilt = [0, at(0, 0.9)];
-  const rX = useTransform(p, tilt, [14, 4]);
-  const rY = useTransform(p, tilt, [-30, -14]);
-  const rZ = useTransform(p, tilt, [-3, 0]);
+  const rX = useTransform(p, tilt, [6, 0]);
+  const rY = useTransform(p, tilt, [-12, 0]);
+  const rZ = useTransform(p, tilt, [-4, 0]);
+  const tx = useTransform(p, tilt, [-70, 0]);
 
   const animated = only === undefined;
-  const show = (i: number) => animated || only === i;
+  const show = (i: number) => animated || only === i || (i === 1 && only === 0);
+  const hero = animated || only === 0;
   const cell = "absolute inset-0 flex items-center justify-center [transform-style:preserve-3d]";
   return (
     <>
+      {hero && <HeroPhoto p={p} edition={edition} />}
       {show(1) && (
         <motion.div style={animated ? counter : undefined} className={cell}>
-          <motion.div style={animated ? { rotateX: rX, rotateY: rY, rotateZ: rZ } : undefined}>
+          <motion.div style={animated ? { rotateX: rX, rotateY: rY, rotateZ: rZ, x: tx } : only === 0 ? { rotateZ: -4, x: -70 } : undefined}>
             <Phone><Sc.phone p={p} /></Phone>
           </motion.div>
         </motion.div>
@@ -196,6 +171,7 @@ function Devices({ p, only, edition }: { p: P; only?: number; edition: Edition }
       {show(3) && <motion.div style={animated ? tv : undefined} className={cell}><Tv><Sc.tv p={p} /></Tv></motion.div>}
       {show(4) && <motion.div style={animated ? stock : undefined} className={cell}><Phone><Sc.phone2 p={p} /></Phone></motion.div>}
       {show(5) && <motion.div style={animated ? dash : undefined} className={cell}><Laptop><Sc.laptop p={p} /></Laptop></motion.div>}
+      {hero && <HeroCallouts p={p} edition={edition} />}
     </>
   );
 }
@@ -220,25 +196,18 @@ export function Story({ edition }: { edition: Edition }) {
 
 function AnimatedStory({ edition }: { edition: Edition }) {
   const ref = useRef<HTMLDivElement>(null);
-  const tier = useTier();
-  const [ready, setReady] = useState(false);
   const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const use3d = tier === "3d";
+  const smooth = useSpring(p, { stiffness: 170, damping: 32, mass: 0.35, restDelta: 0.0005 });
 
   return (
     <section ref={ref} id="how" className="relative h-[620vh]">
       <div className="sticky top-0 h-[100dvh] overflow-hidden">
-        {use3d && (
-          <div className={`absolute inset-0 z-0 isolate transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}>
-            <StudioCanvas p={p} edition={edition} onReady={() => setReady(true)} />
-          </div>
-        )}
         <div className="relative z-10 mx-auto max-w-[1320px] h-full px-5 sm:px-8 pt-16 grid grid-rows-[minmax(0,1fr)_auto] lg:grid-rows-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center pointer-events-none">
-          <div className="relative min-w-0 order-2 lg:order-1 h-[40dvh] lg:h-[480px] lg:-mt-10 pointer-events-auto">
-            {COPY[edition].map((c, i) => <SceneText key={i} p={p} i={i} c={c} />)}
+          <div className="relative min-w-0 order-2 lg:order-1 h-[42dvh] lg:h-[480px] lg:-mt-10 pointer-events-auto">
+            {COPY[edition].map((c, i) => <SceneText key={i} p={p} i={i} c={c} edition={edition} />)}
           </div>
           <div className="relative min-w-0 order-1 lg:order-2 h-full">
-            {!(use3d && ready) && <Stage><Devices p={p} edition={edition} /></Stage>}
+            <Stage><Devices p={smooth} edition={edition} /></Stage>
           </div>
         </div>
         <OrderRail p={p} edition={edition} />
@@ -251,12 +220,11 @@ function AnimatedStory({ edition }: { edition: Edition }) {
 
 function StaticScene({ i, c, edition }: { i: number; c: SceneCopy; edition: Edition }) {
   const p = useMotionValue(i === 0 ? 0 : at(i, 0.95));
-  const device = i === 0 ? 1 : i;
   return (
     <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-6 py-14 border-t border-charcoal/10 first:border-t-0">
-      <Copy i={i} c={c} />
+      <Copy i={i} c={c} edition={edition} />
       <div className="relative h-[300px] sm:h-[420px] lg:h-[540px] overflow-hidden">
-        <Stage><Devices p={p} only={device} edition={edition} /></Stage>
+        <Stage><Devices p={p} only={i} edition={edition} /></Stage>
       </div>
     </div>
   );

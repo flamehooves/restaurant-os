@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { AlertTriangle, Check, Minus, Plus } from "lucide-react";
-import { Reveal } from "./reveal";
+import { Parallax, Reveal } from "./reveal";
 import type { Edition } from "./story-content";
 
 // "Inside Restos": the real screens, rebuilt with sample data (Stock, Recipes /
@@ -35,19 +35,28 @@ const RESTO_DISHES: Dish[] = [
   { name: "Tomato Soup", photo: "/landing/tomatoes.webp", uses: "250 g tomatoes", sold: 9, make: 7, limit: "Tomatoes" },
 ];
 
+const PATH: Record<string, string> = { "Stock & Recipes": "stock", "Dashboard": "dashboard", "Franchise": "franchise" };
+
+/** A browser window: traffic lights, address bar, then the app's own header */
 function Window({ title, tabs, active, children }: { title: string; tabs?: string[]; active?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-[22px] bg-white text-charcoal border border-charcoal/10 shadow-[0_40px_80px_-40px_rgb(40_38_28/0.45)] overflow-hidden">
-      <div className="h-14 px-5 flex items-center gap-3 border-b border-charcoal/8">
-        <span className="size-2.5 rounded-full bg-charcoal/12" /><span className="size-2.5 rounded-full bg-charcoal/12" /><span className="size-2.5 rounded-full bg-charcoal/12" />
-        <p className="ml-2 font-semibold text-[15px] tracking-[-0.01em]">{title}</p>
+    <div className="rounded-[16px] bg-white text-charcoal ring-1 ring-charcoal/10 shadow-[0_50px_90px_-45px_rgb(18_20_24/0.5),0_20px_30px_-25px_rgb(18_20_24/0.25)] overflow-hidden">
+      <div className="h-10 px-4 flex items-center gap-2 bg-[#f3f3f2] border-b border-charcoal/[0.07]">
+        <span className="size-[11px] rounded-full bg-[#ff5f57] ring-1 ring-black/10" /><span className="size-[11px] rounded-full bg-[#febc2e] ring-1 ring-black/10" /><span className="size-[11px] rounded-full bg-[#28c840] ring-1 ring-black/10" />
+        <span className="mx-auto hidden sm:flex items-center gap-1.5 h-6 w-[46%] justify-center rounded-md bg-white text-[11.5px] text-charcoal/55 ring-1 ring-charcoal/[0.06]">
+          <span className="size-2.5 rounded-[3px] bg-forest" />app.restos.in/{PATH[title] ?? "stock"}
+        </span>
+        <span className="w-[45px] hidden sm:block" />
+      </div>
+      <div className="h-14 px-5 flex items-center gap-3 border-b border-charcoal/[0.07]">
+        <p className="font-semibold text-[15px] tracking-[-0.01em]">{title}</p>
         {tabs && (
           <div className="ml-auto hidden sm:flex rounded-full bg-charcoal/[0.05] p-1 text-[12.5px]">
             {tabs.map(t => <span key={t} className={`px-3 py-1 rounded-full ${t === active ? "bg-white shadow-sm font-medium" : "text-charcoal/55"}`}>{t}</span>)}
           </div>
         )}
       </div>
-      <div className="p-4 sm:p-6 bg-[#fafaf7]">{children}</div>
+      <div className="p-4 sm:p-6 bg-[#fafafa]">{children}</div>
     </div>
   );
 }
@@ -176,14 +185,13 @@ function FranchiseScreen() {
   );
 }
 
-function Row({ n, kicker, title, body, points, flip, aside, children }: {
-  n: string; kicker: string; title: string; body: string; points: string[]; flip?: boolean; aside?: React.ReactNode; children: React.ReactNode;
+function Row({ title, body, points, flip, aside, children }: {
+  title: string; body: string; points: string[]; flip?: boolean; aside?: React.ReactNode; children: React.ReactNode;
 }) {
   return (
-    <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center py-16 sm:py-24 border-t border-charcoal/12">
+    <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center py-14 sm:py-20">
       <Reveal className={`lg:col-span-4 ${flip ? "lg:order-2" : ""}`}>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-forest">{n} / {kicker}</p>
-        <h3 className="mt-5 text-[2rem] sm:text-[2.6rem] font-semibold tracking-[-0.035em] leading-[1.02] text-balance">{title}</h3>
+        <h3 className="text-[2rem] sm:text-[2.6rem] font-semibold tracking-[-0.035em] leading-[1.02] text-balance">{title}</h3>
         <p className="mt-5 text-[1.02rem] text-charcoal/65 leading-relaxed max-w-[42ch]">{body}</p>
         <ul className="mt-7 space-y-2.5">
           {points.map(p => (
@@ -192,7 +200,11 @@ function Row({ n, kicker, title, body, points, flip, aside, children }: {
         </ul>
         {aside && <div className="mt-9">{aside}</div>}
       </Reveal>
-      <Reveal delay={0.08} className={`lg:col-span-8 min-w-0 ${flip ? "lg:order-1" : ""}`}>{children}</Reveal>
+      <Reveal delay={0.08} className={`lg:col-span-8 min-w-0 ${flip ? "lg:order-1" : ""}`}>
+        <div className="rounded-[2rem] bg-paper-2 px-3 py-6 sm:p-10 overflow-hidden">
+          <Parallax distance={28}>{children}</Parallax>
+        </div>
+      </Reveal>
     </div>
   );
 }
@@ -201,9 +213,9 @@ function PhotoStrip({ items }: { items: { photo: string; label: string; low?: bo
   return (
     <div className="grid grid-cols-3 gap-2.5">
       {items.map(i => (
-        <figure key={i.label} className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-ivory-2">
+        <figure key={i.label} className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-paper-2">
           <Image src={i.photo} alt={i.label} fill sizes="(min-width: 1024px) 140px, 30vw" className="object-cover" />
-          <figcaption className={`absolute left-2 right-2 bottom-2 rounded-lg px-2 py-1 font-mono text-[10.5px] tracking-wide backdrop-blur-md ${i.low ? "bg-red-600/85 text-white" : "bg-white/80 text-charcoal"}`}>{i.label}</figcaption>
+          <figcaption className={`absolute left-2 right-2 bottom-2 rounded-lg px-2 py-1 text-[11.5px] font-medium backdrop-blur-md ${i.low ? "bg-red-600/85 text-white" : "bg-white/80 text-charcoal"}`}>{i.label}</figcaption>
         </figure>
       ))}
     </div>
@@ -217,8 +229,7 @@ export function Snapshots({ edition }: { edition: Edition }) {
     <section id="inside" className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-24 sm:pt-36 pb-8 scroll-mt-16">
       <Reveal className="grid lg:grid-cols-12 gap-8 items-end pb-12 sm:pb-16">
         <div className="lg:col-span-8">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-charcoal/50">Inside Restos</p>
-          <h2 className="mt-5 text-[2.4rem] sm:text-[3.6rem] lg:text-[4.2rem] font-semibold tracking-[-0.04em] leading-[1] text-balance">
+          <h2 className="text-[2.3rem] sm:text-[3.2rem] lg:text-[3.7rem] font-semibold tracking-[-0.04em] leading-[1.02] text-balance">
             {resto ? "The back office of your restaurant." : "The back room of your cafe."}
           </h2>
         </div>
@@ -227,7 +238,7 @@ export function Snapshots({ edition }: { edition: Edition }) {
         </p>
       </Reveal>
 
-      <Row n="01" kicker="Stock alerts"
+      <Row
         title={resto ? "Know what is running low before service." : "We warn you before the milk runs out."}
         body={resto
           ? "Set a reorder level for each ingredient. Anything below it turns red on the stock screen, so the morning purchase list writes itself."
@@ -240,7 +251,7 @@ export function Snapshots({ edition }: { edition: Edition }) {
         <StockScreen items={stock} />
       </Row>
 
-      <Row n="02" kicker="Can make" flip
+      <Row flip
         title={resto ? "See how many plates you can still send out." : "See how many cups are left in the kitchen."}
         body={resto
           ? "Link each dish to its recipe and Restos works out how many portions your current stock can make, next to how many you sold today."
@@ -253,7 +264,7 @@ export function Snapshots({ edition }: { edition: Edition }) {
       </Row>
 
       {resto && (
-        <Row n="03" kicker="Franchise"
+        <Row
           title="Grow into a franchise without the spreadsheets."
           body="Track every enquiry from first call to opening day, then watch each franchise's sales, royalties and audits from one screen."
           points={["Lead pipeline with interview scorecards", "27 step onboarding checklist", "Royalty invoices with GST, overdue alerts", "Store audits and scores"]}

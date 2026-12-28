@@ -22,26 +22,25 @@ export default async function ChooserPage({ searchParams }: { searchParams: Prom
 
   const tea = PLANS.tea_shop;
   return (
-    <div className="landing bg-ivory text-charcoal selection:bg-forest selection:text-ivory">
+    <div className="landing bg-paper text-charcoal selection:bg-forest selection:text-paper">
       <SiteHeader />
-      <main className="pt-16">
+      <main className="pt-20">
         <section className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-10 sm:pt-14 pb-8 grid lg:grid-cols-12 gap-6 items-end">
           <div className="lg:col-span-8">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-charcoal/50">Restos</p>
-            <h1 className="mt-5 text-[2.8rem] sm:text-[4.4rem] lg:text-[4.8rem] font-semibold tracking-[-0.045em] leading-[0.95] text-balance">What are you running?</h1>
+            <h1 className="text-[2.6rem] sm:text-[3.8rem] lg:text-[4.2rem] font-semibold tracking-[-0.045em] leading-[1] text-balance">What are you running?</h1>
           </div>
           <p className="lg:col-span-4 text-[1.05rem] text-charcoal/65 leading-relaxed max-w-[38ch] lg:pb-2">Billing, kitchen screens and stock, set up for the way your place works. Pick one to see it in action.</p>
         </section>
 
-        <section className="mx-auto max-w-[1320px] px-5 sm:px-8 pb-24 grid lg:grid-cols-2 gap-4">
+        <section className="mx-auto max-w-[1320px] px-3 sm:px-5 pb-16 grid lg:grid-cols-2 gap-3">
           <Choice
-            href={EDITION_PATH.tea_shop} n="01" name="Tea shop" tone="light"
+            href={EDITION_PATH.tea_shop} name="Tea shop" tone="light"
             line="A tea stall, coffee counter or tiffin shop"
             price={`₹${tea.pricePerMonth} a month`}
             visual={<div className="scale-[0.48] sm:scale-[0.7] origin-center rotate-[-4deg]"><TeaShopStill /></div>}
           />
           <Choice
-            href={EDITION_PATH.restaurant} n="02" name="Restaurant" tone="dark"
+            href={EDITION_PATH.restaurant} name="Restaurant" tone="dark"
             line="Tables, waiters and a kitchen, one outlet or many"
             price="Everything in Restos"
             visual={<div className="scale-[0.46] sm:scale-[0.62] origin-center rotate-[3deg]"><RestaurantStill /></div>}
@@ -53,23 +52,22 @@ export default async function ChooserPage({ searchParams }: { searchParams: Prom
   );
 }
 
-function Choice({ href, n, name, line, price, tone, visual }: {
-  href: string; n: string; name: string; line: string; price: string; tone: "light" | "dark"; visual: React.ReactNode;
+function Choice({ href, name, line, price, tone, visual }: {
+  href: string; name: string; line: string; price: string; tone: "light" | "dark"; visual: React.ReactNode;
 }) {
   const dark = tone === "dark";
   return (
     <Link href={href}
-      className={`group relative flex flex-col min-h-[540px] lg:min-h-[max(500px,calc(100dvh-16rem))] overflow-hidden px-7 sm:px-10 pt-8 pb-9 transition-colors ${dark ? "bg-forest-deep text-ivory hover:bg-[#0f2819]" : "bg-ivory-2 text-charcoal hover:bg-[#e4ded0]"}`}>
-      <div className="flex items-baseline justify-between">
-        <span className={`font-mono text-[11px] uppercase tracking-[0.22em] ${dark ? "text-forest-soft" : "text-forest"}`}>{n}</span>
-        <span className={`font-mono text-[11px] uppercase tracking-[0.18em] ${dark ? "text-ivory/55" : "text-charcoal/55"}`}>{price}</span>
+      className={`group relative flex flex-col min-h-[540px] lg:min-h-[max(500px,calc(100dvh-17rem))] overflow-hidden rounded-[2.5rem] px-7 sm:px-10 pt-8 pb-9 transition-colors ${dark ? "bg-charcoal text-paper hover:bg-[#101113]" : "bg-white ring-1 ring-charcoal/[0.07] text-charcoal hover:bg-[#fcfcfc]"}`}>
+      <div className="flex items-baseline justify-end">
+        <span className={`h-8 px-3.5 rounded-full inline-flex items-center text-[13px] font-medium ${dark ? "bg-paper/10 text-paper/80" : "bg-charcoal/[0.05] text-charcoal/70"}`}>{price}</span>
       </div>
       <div className="relative flex-1 min-h-[300px] my-4 flex items-center justify-center pointer-events-none transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2">
         <div className="absolute text-charcoal">{visual}</div>
       </div>
       <h2 className="text-[2.6rem] sm:text-[3.4rem] font-semibold tracking-[-0.04em] leading-none">{name}</h2>
-      <p className={`mt-3 text-[1.02rem] ${dark ? "text-ivory/70" : "text-charcoal/65"}`}>{line}</p>
-      <span className={`mt-7 inline-flex items-center gap-2 text-[15px] font-medium underline underline-offset-[6px] ${dark ? "decoration-ivory/30 group-hover:decoration-ivory" : "decoration-charcoal/25 group-hover:decoration-charcoal"}`}>
+      <p className={`mt-3 text-[1.02rem] ${dark ? "text-paper/70" : "text-charcoal/65"}`}>{line}</p>
+      <span className={`mt-7 inline-flex items-center gap-2 text-[15px] font-medium underline underline-offset-[6px] ${dark ? "decoration-paper/30 group-hover:decoration-paper" : "decoration-charcoal/25 group-hover:decoration-charcoal"}`}>
         See how it works <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" strokeWidth={1.75} />
       </span>
     </Link>

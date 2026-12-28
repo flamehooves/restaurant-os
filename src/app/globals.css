@@ -234,25 +234,26 @@ body {
 }
 
 /* ─── Marketing site palette (scoped to .landing) ─────────────────────────────
-   Warm ivory, charcoal and deep forest green. Redefines the app tokens inside the
-   landing page so the product screens shown on the devices pick up the same paper. */
+   Neutral paper, graphite ink and one deep green accent. Redefines the app tokens
+   inside the landing page so the product screens on the devices match the page. */
 @theme inline {
-  --color-ivory: #f4f0e6;
-  --color-ivory-2: #ebe6d9;
-  --color-charcoal: #1c1e1b;
-  --color-forest: #1f4a36;
-  --color-forest-deep: #13301f;
-  --color-forest-soft: #9cc4aa;
+  --color-paper: #f6f6f5;
+  --color-paper-2: #ececea;
+  --color-charcoal: #17181a;
+  --color-forest: #1f5a3d;
+  --color-forest-deep: #123522;
+  --color-forest-soft: #a6d2b6;
 }
 .landing {
-  --background: #fbf9f4;
-  --foreground: #1c1e1b;
+  --background: #ffffff;
+  --foreground: #17181a;
   --card: #ffffff;
-  --card-foreground: #1c1e1b;
-  --muted: #efebe1;
-  --muted-foreground: #62665e;
-  --border: #e2ddd0;
-  --input: #e2ddd0;
-  --ring: #1f4a36;
+  --card-foreground: #17181a;
+  --muted: #f1f1f0;
+  --muted-foreground: #63656a;
+  --border: #e5e5e3;
+  --input: #e5e5e3;
+  --ring: #1f5a3d;
   color-scheme: light;
 }
+

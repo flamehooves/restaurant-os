@@ -64,3 +64,30 @@ export const TICKET: Record<Edition, { label: string; number: string; lines: str
   tea_shop: { label: "Token", number: "47", lines: ["2 × Masala Chai", "1 × Filter Coffee"] },
   restaurant: { label: "Table", number: "4", lines: ["1 × Paneer Tikka", "3 × Butter Naan", "1 × Dal Makhani"] },
 };
+
+/** Short facts under the hero buttons */
+export const HERO_POINTS: Record<Edition, string[]> = {
+  tea_shop: ["₹250 a month", "Cash and UPI", "Runs on any phone"],
+  restaurant: ["QR table ordering", "Kitchen display", "Replies on WhatsApp"],
+};
+
+/** The photo behind the hero phone */
+export const HERO_PHOTO: Record<Edition, { src: string; alt: string }> = {
+  tea_shop: { src: "/landing/chai.webp", alt: "Masala chai being poured into a glass" },
+  restaurant: { src: "/landing/paneer-butter-masala.webp", alt: "A bowl of paneer butter masala" },
+};
+
+/** Cards that float beside the hero phone, each from a real Restos screen */
+export type Callout = { kind: "ready" | "paid" | "low" | "review"; source: string; title: string; body: string };
+export const CALLOUTS: Record<Edition, Callout[]> = {
+  tea_shop: [
+    { kind: "paid", source: "Counter", title: "₹65 received by UPI", body: "Token 47, 2 Masala Chai and 1 Filter Coffee" },
+    { kind: "ready", source: "Token display", title: "Token 47 is ready", body: "Shown on the TV for pickup" },
+    { kind: "low", source: "Stock", title: "Milk is running low", body: "2.6 L left. Reorder below 5 L" },
+  ],
+  restaurant: [
+    { kind: "ready", source: "Kitchen display", title: "Table 4, all dishes ready", body: "Paneer Tikka, Butter Naan, Dal Makhani" },
+    { kind: "review", source: "Reviews", title: "New 5 star review", body: "Table 4 rated the food, service and each dish" },
+    { kind: "low", source: "Dashboard", title: "Tomatoes are running low", body: "1.8 kg left. Reorder below 4 kg" },
+  ],
+};

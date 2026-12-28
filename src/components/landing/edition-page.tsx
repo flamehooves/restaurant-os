@@ -9,7 +9,7 @@ import type { Edition } from "./story-content";
 
 export function EditionPage({ edition }: { edition: Edition }) {
   return (
-    <div className="landing bg-ivory text-charcoal selection:bg-forest selection:text-ivory">
+    <div className="landing bg-paper text-charcoal selection:bg-forest selection:text-paper">
       <RememberEdition edition={edition} />
       <SiteHeader edition={edition} />
       <main>
