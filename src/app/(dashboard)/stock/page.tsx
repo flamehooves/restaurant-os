@@ -2,6 +2,8 @@
 
 // Tea Shop edition: one simple page for stock (milk, tea powder, batter…) and
 // per-item recipes ("1 Masala Chai = 120 ml milk + 4 g tea powder + 8 g sugar").
+// A recipe can also be entered as a batch ("10 L milk + 200 g sugar makes 40 cups");
+// the per-cup amounts are worked out and saved, so stock deduction is unchanged.
 // Stock goes down automatically on every counter sale (migration 017).
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -45,6 +47,15 @@ function recipeUnits(u: string): string[] {
   return [u];
 }
 const fmt = (n: number) => Number(n.toFixed(3)).toString();
+
+type Amount = { qty: number; unit: string };
+/** Amount per serving from a batch amount: litres/kg become ml/g so small numbers stay readable */
+function perServing(batch: Amount, servings: number): Amount {
+  if (!(servings > 0) || !(batch.qty > 0)) return { qty: 0, unit: batch.unit };
+  const unit = batch.unit === "litres" ? "ml" : batch.unit === "kg" ? "g" : batch.unit;
+  const qty = (unit === batch.unit ? batch.qty : toBaseUnit(batch.qty, batch.unit)) / servings;
+  return { qty: Number(qty.toFixed(3)), unit };
+}
 /** Quick add amounts per stock unit */
 const quickAdds = (u: string) => u === "litres" || u === "kg" ? [1, 5] : u === "g" || u === "ml" ? [100, 500] : [10, 50];
 
@@ -342,18 +353,45 @@ function RecipeDialog({ item, ingredients, orgId, onClose, onSaved }: {
   const [rows, setRows] = useState<RecipeRow[]>([]);
   const [rowsFor, setRowsFor] = useState<MenuRow | null>(null);
   const [busy, setBusy] = useState(false);
-  if (item !== rowsFor) { setRowsFor(item); setRows(item?.rows.map(r => ({ ...r, quantity_per_portion: Number(r.quantity_per_portion) })) ?? []); }
+  // "batch": rows hold what goes into one batch, and `servings` is how many it makes
+  const [mode, setMode] = useState<"serving" | "batch">("serving");
+  const [servings, setServings] = useState(0);
+  if (item !== rowsFor) {
+    setRowsFor(item);
+    setRows(item?.rows.map(r => ({ ...r, quantity_per_portion: Number(r.quantity_per_portion) })) ?? []);
+    setMode("serving");
+    setServings(0);
+  }
   if (!item) return null;
+
+  /** The rows as they will be saved: per serving */
+  const perRows: RecipeRow[] = mode === "serving" ? rows : rows.map(r => {
+    const a = perServing({ qty: r.quantity_per_portion, unit: r.unit }, servings);
+    return { ...r, quantity_per_portion: a.qty, unit: a.unit };
+  });
+
+  function switchMode(next: "serving" | "batch") {
+    if (next === mode) return;
+    if (next === "batch") {
+      // Keep any amounts already typed: they become a batch of `servings` (if known)
+      const n = servings > 0 ? servings : 0;
+      setRows(rs => rs.map(r => n ? { ...r, quantity_per_portion: Number((r.quantity_per_portion * n).toFixed(3)) } : { ...r, quantity_per_portion: 0 }));
+    } else {
+      setRows(perRows);
+    }
+    setMode(next);
+  }
 
   const byId = new Map(ingredients.map(i => [i.id, i]));
   const unused = ingredients.filter(i => !rows.some(r => r.ingredient_id === i.id));
-  const cost = rows.reduce((s, r) => {
+  const cost = perRows.reduce((s, r) => {
     const ing = byId.get(r.ingredient_id);
     if (!ing) return s;
     return s + (toBaseUnit(r.quantity_per_portion, r.unit) / toBaseUnit(1, ing.unit)) * ing.cost_per_unit;
   }, 0);
 
   async function save() {
+    if (mode === "batch" && !(servings > 0)) { toast.error("Enter how many the batch makes"); return; }
     setBusy(true);
     const sb = createClient();
     let recipeId = item!.recipeId;
@@ -365,7 +403,7 @@ function RecipeDialog({ item, ingredients, orgId, onClose, onSaved }: {
       recipeId = data.id as string;
     }
     await sb.from("recipe_ingredients").delete().eq("recipe_id", recipeId);
-    const clean = rows.filter(r => r.ingredient_id && r.quantity_per_portion > 0);
+    const clean = perRows.filter(r => r.ingredient_id && r.quantity_per_portion > 0);
     if (clean.length) {
       const { error } = await sb.from("recipe_ingredients").insert(clean.map(r => ({ ...r, recipe_id: recipeId })));
       if (error) { setBusy(false); toast.error(error.message); return; }
@@ -379,9 +417,19 @@ function RecipeDialog({ item, ingredients, orgId, onClose, onSaved }: {
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>1 {item.name} uses…</DialogTitle>
-          <DialogDescription>Each sale takes these amounts out of stock.</DialogDescription>
+          <DialogTitle>{mode === "serving" ? `1 ${item.name} uses…` : `A batch of ${item.name} uses…`}</DialogTitle>
+          <DialogDescription>
+            {mode === "serving"
+              ? "Each sale takes these amounts out of stock."
+              : "Enter what goes into one batch and how many it makes. We work out the amount per serving."}
+          </DialogDescription>
         </DialogHeader>
+        <SegmentedControl
+          value={mode}
+          onChange={switchMode}
+          ariaLabel="How to enter the recipe"
+          options={[{ value: "serving", label: "Per serving" }, { value: "batch", label: "By batch" }]}
+        />
         <div className="space-y-2">
           {rows.map((r, idx) => {
             const ing = byId.get(r.ingredient_id);
@@ -411,6 +459,25 @@ function RecipeDialog({ item, ingredients, orgId, onClose, onSaved }: {
                   <Plus className="size-3" />{i.name}
                 </button>
               ))}
+            </div>
+          )}
+          {mode === "batch" && (
+            <div className="rounded-xl border bg-muted/40 p-3 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="batch-servings" className="flex-1 text-sm font-medium">This batch makes</Label>
+                <Input id="batch-servings" type="number" min={1} step={1} inputMode="numeric" value={servings || ""}
+                  onChange={e => setServings(Math.max(0, Math.floor(Number(e.target.value))))}
+                  className="h-10 w-24" placeholder="40" />
+                <span className="text-sm text-muted-foreground w-[52px]">cups</span>
+              </div>
+              {servings > 0 && perRows.some(r => r.quantity_per_portion > 0) ? (
+                <p className="text-sm">
+                  <span className="text-muted-foreground">Each cup uses </span>
+                  {perRows.filter(r => r.quantity_per_portion > 0).map(r => `${fmt(r.quantity_per_portion)} ${r.unit} ${byId.get(r.ingredient_id)?.name ?? ""}`).join(" · ")}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">For example 10 litres milk and 200 g sugar make 40 cups, so each cup uses 250 ml milk and 5 g sugar.</p>
+              )}
             </div>
           )}
           {cost > 0 && (
