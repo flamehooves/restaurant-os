@@ -69,18 +69,23 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
   const [customerPhone, setCustomerPhone] = useState("");
   const [specialRequest, setSpecialRequest] = useState("");
   const [placing, setPlacing] = useState(false);
+  /** The table's name ("B1") once loaded; the URL may hold its id */
+  const tableNo = tableInfo?.number ?? "";
 
   // Load table info, then outlet → org → menu
   useEffect(() => {
     async function load() {
       const supabase = createClient();
 
-      // 1. Find table by number
+      // 1. Find the table: QR codes carry its id; older printed ones carry its number
+      const key = decodeURIComponent(tableId);
+      const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
       const { data: table } = await supabase
         .from("restaurant_tables")
         .select("id, outlet_id, number")
-        .eq("number", tableId)
-        .single();
+        .eq(isId ? "id" : "number", key)
+        .limit(1)
+        .maybeSingle();
 
       if (!table) { setMenuError(true); setMenuLoading(false); return; }
       setTableInfo(table as TableInfo);
@@ -155,7 +160,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
         type: "dine_in",
         status: "in_progress",
         table_id: tableInfo.id,
-        table_number: tableId,
+        table_number: tableNo,
         customer_name: customerName || undefined,
         customer_phone: customerPhone || undefined,
         source: "qr",
@@ -182,7 +187,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
           order_id: order.id,
           outlet_id: tableInfo.outlet_id,
           order_number: orderNumber,
-          table_name: `Table ${tableId}`,
+          table_name: `Table ${tableNo}`,
           source: "qr",
           status: "new",
           customer_name: customerName || undefined,
@@ -211,7 +216,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
         await supabase.from("table_sessions").insert({
           outlet_id: tableInfo.outlet_id,
           table_id: tableInfo.id,
-          table_number: tableId,
+          table_number: tableNo,
           order_id: order.id,
           order_number: orderNumber,
           occupied_at: new Date().toISOString(),
@@ -257,7 +262,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
           </div>
           <h1 className="text-2xl font-bold mb-2">Order Placed!</h1>
           <p className="text-muted-foreground mb-1">Your order is heading to the kitchen.</p>
-          <p className="text-sm text-muted-foreground mb-6">Table {tableId} · Order confirmed</p>
+          <p className="text-sm text-muted-foreground mb-6">Table {tableNo} · Order confirmed</p>
 
           <div className="border rounded-xl p-4 bg-card text-left space-y-2 mb-6">
             {cart.map(c => (
@@ -284,7 +289,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
           )}
 
           <p className="text-xs text-muted-foreground mt-6">
-            Sit back and relax — your server will bring everything to Table {tableId}.
+            Sit back and relax — your server will bring everything to Table {tableNo}.
           </p>
         </div>
       </div>
@@ -302,7 +307,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
             </div>
             <div>
               <p className="text-sm font-semibold leading-none">Menu</p>
-              <p className="text-[12px] text-muted-foreground">Table {tableId}</p>
+              <p className="text-[12px] text-muted-foreground">Table {tableNo}</p>
             </div>
           </div>
           <button
@@ -398,7 +403,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
             {checkoutStep === "menu" ? (
               <>
                 <div className="flex items-center justify-between mb-5">
-                  <h2 className="text-base font-semibold">Your Order · Table {tableId}</h2>
+                  <h2 className="text-base font-semibold">Your Order · Table {tableNo}</h2>
                   <button onClick={() => setCartOpen(false)} className="p-1 rounded-full hover:bg-muted">
                     <X className="size-4" />
                   </button>

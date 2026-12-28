@@ -76,7 +76,7 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 | `/kitchen` | `(dashboard)/kitchen/page.tsx` | Supabase Realtime |
 | `/tables` | `(dashboard)/tables/page.tsx` | Client state + QR generation |
 | `/menu` | `(dashboard)/menu/page.tsx` | Supabase (menu_items, menu_categories) |
-| `/order/[tableId]` | `(guest)/order/[tableId]/page.tsx` | Supabase (anon insert) |
+| `/order/[tableId]` | `(guest)/order/[tableId]/page.tsx` | Supabase (anon insert). `tableId` is the table's UUID (QR codes); a table number still works for old printed QRs but is ambiguous across restaurants |
 | `/order/review/[token]` | `(guest)/order/review/[token]/page.tsx` | Supabase RPC (anon) |
 | `/reviews` | `(dashboard)/reviews/page.tsx` | Supabase + Realtime |
 | `/settings` | `(dashboard)/settings/page.tsx` | Supabase (org, team, invites) |
@@ -99,6 +99,10 @@ All in `globals.css` (Motion system block) + small components; everything is dis
 - `src/components/tables/table-graphic.tsx` — SVG table with one chair per seat (≤4 seats: square, a chair per side; 5+: long table, chairs on both sides, plus one at each end from 6)
 - `src/lib/table-status.ts` — status colours: occupied red, reserved yellow, available green, cleaning shown as "Inactive" grey
 - Used on the dashboard Table Occupancy card and the Tables → Floor Status view (status dropdown: Available / Reserved / Inactive; Mark Free when occupied)
+
+### Table QR codes
+- Tables → QR Codes encodes `<base>/order/<table uuid>` (table names repeat across restaurants, and a renamed table keeps its QR)
+- Base address: saved per device (localStorage `restos.qrBaseUrl`), else `window.location.origin`; on localhost it defaults to `NEXT_PUBLIC_SITE_URL` (the live site, set in `.env.local`) because a phone cannot open localhost. A red notice with "Use <live site>" shows if the address is local. "Test Table X link" opens the first table's order page
 
 ### Dashboard: revenue and service row (migration 019)
 - Top of the dashboard: **Revenue** card (`src/components/dashboard/revenue-card.tsx`) next to the Service queue (2/3 width). Today big, then this month and this year; paid bills only, refunds taken off

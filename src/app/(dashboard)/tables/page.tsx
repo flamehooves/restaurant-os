@@ -45,7 +45,8 @@ function QRCard({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft]     = useState(entry.label);
-  const url = `${baseUrl}/order/${encodeURIComponent(entry.label)}`;
+  // The table's id, not its name: names repeat across restaurants, and a renamed table keeps its QR
+  const url = `${baseUrl.replace(/\/+$/, "")}/order/${entry.id}`;
 
   function commitRename() {
     const trimmed = draft.trim();
@@ -253,14 +254,33 @@ function FloorCard({ entry, onSetStatus }: { entry: TableEntry; onSetStatus: (id
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
+const QR_BASE_KEY = "restos.qrBaseUrl";
+const LIVE_SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+
+function isLocalUrl(u: string) {
+  try { return /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(new URL(u).hostname); } catch { return true; }
+}
+
+function defaultQrBase() {
+  if (typeof window === "undefined") return LIVE_SITE || "https://yourapp.com";
+  try {
+    const saved = localStorage.getItem(QR_BASE_KEY);
+    if (saved && !(isLocalUrl(saved) && LIVE_SITE)) return saved;
+  } catch {}
+  const origin = window.location.origin;
+  return isLocalUrl(origin) && LIVE_SITE ? LIVE_SITE : origin;
+}
+
 export default function TablesPage() {
   const { outletId } = useOrg();
   const [tables, setTables]   = useState<TableEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView]       = useState<"qr" | "floor">("floor");
-  const [baseUrl, setBaseUrl] = useState(() =>
-    typeof window !== "undefined" ? window.location.origin : "https://yourapp.com"
-  );
+  // Where the QR codes point. A phone can't open "localhost", so on a dev machine default
+  // to the live site (NEXT_PUBLIC_SITE_URL); an edited address is remembered on this device.
+  const [baseUrl, setBaseUrlState] = useState(defaultQrBase);
+  const setBaseUrl = (v: string) => { setBaseUrlState(v); try { localStorage.setItem(QR_BASE_KEY, v); } catch {} };
+  const baseIsLocal = isLocalUrl(baseUrl);
 
   async function load() {
     const data = await getRestaurantTables(outletId);
@@ -383,10 +403,28 @@ export default function TablesPage() {
                   placeholder="https://yourapp.com"
                 />
               </div>
-              <p className="text-[13px] text-muted-foreground shrink-0">
-                Encodes as: <span className="font-mono">{baseUrl}/order/T1</span>
-              </p>
+              {tables[0] && (
+                <a href={`${baseUrl.replace(/\/+$/, "")}/order/${tables[0].id}`} target="_blank" rel="noreferrer"
+                  className="text-[13px] font-medium underline underline-offset-2 shrink-0 hover:text-foreground text-muted-foreground">
+                  Test Table {tables[0].label} link
+                </a>
+              )}
             </div>
+            {baseIsLocal && (
+              <div role="alert" className="print:hidden rounded-xl border border-red-200 bg-red-50 dark:border-red-900/60 dark:bg-red-950/20 p-4 text-sm text-red-800 dark:text-red-300">
+                <p className="font-medium">Phones can&apos;t open this address</p>
+                <p className="mt-1 text-[13px]">
+                  &quot;localhost&quot; means the phone itself, so these QR codes won&apos;t open anything. Put your live website address above
+                  {LIVE_SITE ? "" : ", or this computer's Wi-Fi address (like http://192.168.1.46:3000) for testing on the same Wi-Fi"}.
+                </p>
+                {LIVE_SITE && (
+                  <button type="button" onClick={() => setBaseUrl(LIVE_SITE)}
+                    className="mt-2 inline-flex h-8 items-center rounded-md bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700">
+                    Use {LIVE_SITE.replace(/^https?:\/\//, "")}
+                  </button>
+                )}
+              </div>
+            )}
 
             {loading ? (
               <div className="flex items-center justify-center py-20 text-xs text-muted-foreground">Loading tables…</div>
