@@ -105,10 +105,13 @@ All in `globals.css` (Motion system block) + small components; everything is dis
 - Sort menu: most/least sold, fewest/most left to make, name. Items with no recipe show "No recipe"
 - NOTE: ingredient `current_stock` is NOT auto-deducted on sale — it only changes via manual Inventory edits
 
-### Inventory: near expiry
-- `ingredients.expiry_date` (migration `009_ingredient_expiry.sql`), set in the Inventory add/edit panel
-- Expired or within 5 days counts as near expiry (`expiryStatus` / `isNearExpiry` in `(dashboard)/inventory/page.tsx`): red/amber badge on the row, a **Near expiry** stat tile (click to filter) and filter chip, soonest first
-- One date per item (not per batch); the tea `/stock` page has no expiry yet
+### Inventory: batches, expiry and expired waste (migration 018)
+Run `supabase/migrations/018_ingredient_batches.sql` (needs 009 for `ingredients.expiry_date`). Without it Inventory falls back to one expiry date per item and the Waste page shows a "run migration 018" note.
+- `ingredient_batches`: one row per delivery (lot number, quantity received / left, cost, supplier, received_on, expires_on, status open / used / written_off). `ingredients.shelf_life_days` fills a new batch's expiry (received + shelf life); category suggestions in `DEFAULT_SHELF_LIFE` (`src/lib/batches.ts`)
+- `ingredients.current_stock` stays the total. Trigger `ingredient_stock_batches`: stock going down (sales, `deduct_stock_for_order`, manual minus) uses the batches that expire first (FIFO by expiry); stock going up outside `receive_stock` becomes an `ADJ-yymmdd` batch; a new item with stock gets an `OPENING` batch. The migration backfills an `OPENING` batch for stock on hand
+- `ingredients.expiry_date` is kept = earliest open batch (trigger on batches), so the badge and **Near expiry** tile/filter (expired or within 5 days) use batch dates
+- RPCs: `receive_stock(...)` (insert batch + add to stock, skips the trigger via `restos.skip_batch_sync`), `write_off_batch(batch, reason, staff)` (empties it, lowers stock, inserts `waste_logs` with cost, `ingredient_id`, `batch_id`, `days_on_shelf`)
+- UI: Inventory row detail shows Batches (`src/components/inventory/batches.tsx`: list, Receive stock dialog with auto lot `TOM-261228` and auto expiry, Write off); edit panel has Shelf life instead of Expiry date. Waste page top: `ExpiryWaste` (`src/components/waste/expiry-waste.tsx`): Expired / Expiring soon batches with Write off, and charts from the last 90 days of Expired write-offs: value thrown away per item, average days on the shelf per item
 
 ### Kitchen item ready toggles
 - Each item on a New/Preparing kitchen card has a switch (or tap the row) that sets `kitchen_order_items.is_ready` / `ready_at` (migration `012_kitchen_item_ready.sql`)

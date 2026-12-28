@@ -29,6 +29,8 @@ import { VelocityBar } from "@/components/ui/velocity-bar";
 import { SearchExpand } from "@/components/ui/search-expand";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSkeletonHandoff } from "@/components/ui/skeleton-handoff";
+import { BatchList } from "@/components/inventory/batches";
+import { DEFAULT_SHELF_LIFE, loadOpenBatches, type Batch } from "@/lib/batches";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -63,6 +65,7 @@ interface Ingredient {
   supplier: string | null;
   notes: string | null;
   expiry_date: string | null;
+  shelf_life_days?: number | null; // migration 018
   created_at: string;
   updated_at: string;
 }
@@ -117,6 +120,7 @@ const BLANK_FORM = {
   supplier: "",
   notes: "",
   expiry_date: "",
+  shelf_life_days: "", // days, as typed; "" = not set
 };
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
@@ -271,10 +275,13 @@ function StockPopover({
 
 function IngredientPanel({
   editing,
+  batchesOn,
   onClose,
   onSave,
 }: {
   editing: Ingredient | null;
+  /** Migration 018 run: expiry comes from batches, the item has a shelf life instead */
+  batchesOn: boolean;
   onClose: () => void;
   onSave: (form: typeof BLANK_FORM) => Promise<void>;
 }) {
@@ -290,6 +297,7 @@ function IngredientPanel({
           supplier: editing.supplier ?? "",
           notes: editing.notes ?? "",
           expiry_date: editing.expiry_date ?? "",
+          shelf_life_days: editing.shelf_life_days != null ? String(editing.shelf_life_days) : "",
         }
       : BLANK_FORM
   );
@@ -408,16 +416,43 @@ function IngredientPanel({
             />
           </div>
 
-          {/* Expiry Date */}
-          <div className="space-y-1.5">
-            <Label className="text-xs">Expiry Date (optional)</Label>
-            <Input
-              type="date"
-              value={form.expiry_date}
-              onChange={(e) => set("expiry_date", e.target.value)}
-              className="h-9 text-sm"
-            />
-          </div>
+          {batchesOn ? (
+            /* Shelf life: each delivery (batch) gets its expiry from this */
+            <div className="space-y-1.5">
+              <Label className="text-xs" htmlFor="shelf-life">Shelf life (days, optional)</Label>
+              <Input
+                id="shelf-life"
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                value={form.shelf_life_days}
+                onChange={(e) => set("shelf_life_days", e.target.value)}
+                placeholder={DEFAULT_SHELF_LIFE[form.category] != null ? `e.g. ${DEFAULT_SHELF_LIFE[form.category]}` : "e.g. 3"}
+                className="h-9 text-sm"
+              />
+              <p className="text-[12px] text-muted-foreground">
+                How long it keeps once received, e.g. meat 2, milk 3 in the fridge. Each new batch expires that many days after it arrives.
+                {DEFAULT_SHELF_LIFE[form.category] != null && !form.shelf_life_days && (
+                  <button type="button" className="ml-1 underline underline-offset-2 hover:text-foreground"
+                    onClick={() => set("shelf_life_days", String(DEFAULT_SHELF_LIFE[form.category]))}>
+                    Use {DEFAULT_SHELF_LIFE[form.category]}
+                  </button>
+                )}
+              </p>
+            </div>
+          ) : (
+            /* Expiry Date (before migration 018: one date per item) */
+            <div className="space-y-1.5">
+              <Label className="text-xs">Expiry Date (optional)</Label>
+              <Input
+                type="date"
+                value={form.expiry_date}
+                onChange={(e) => set("expiry_date", e.target.value)}
+                className="h-9 text-sm"
+              />
+            </div>
+          )}
 
           {/* Notes */}
           <div className="space-y-1.5">
@@ -646,11 +681,13 @@ function PortionsPanel({ recipes: allRecipes }: { recipes: RecipeWithIngredients
 // ─── Main Page ───────────────────────────────────────────────────────────────────
 
 export default function InventoryPage() {
-  const { orgId, outletId } = useOrg();
+  const { orgId, outletId, staffId, staffName } = useOrg();
   const sb = createClient();
 
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [recipes, setRecipes] = useState<RecipeWithIngredients[]>([]);
+  // Open stock batches; null until migration 018 is run
+  const [batches, setBatches] = useState<Batch[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<IngCategory | "all" | "expiring">("all");
@@ -667,14 +704,16 @@ export default function InventoryPage() {
 
   async function loadData() {
     setLoading(true);
-    const [ingsResult, recipesResult] = await Promise.all([
+    const [ingsResult, recipesResult, openBatches] = await Promise.all([
       sb.from("ingredients").select("*").eq("outlet_id", outletId).order("name"),
       sb
         .from("recipes")
         .select(`*, recipe_ingredients(*, ingredients(*)), menu_items(name)`)
         .eq("organization_id", orgId)
         .eq("is_active", true),
+      loadOpenBatches(sb, outletId),
     ]);
+    setBatches(openBatches);
 
     if (ingsResult.error) toast.error("Failed to load ingredients");
     else setIngredients((ingsResult.data as Ingredient[]) ?? []);
@@ -732,6 +771,8 @@ export default function InventoryPage() {
 
   // ── Recipe usage for selected ingredient ─────────────────────────────────────
 
+  const selectedIngredient = ingredients.find((i) => i.id === selectedIng) ?? null;
+
   const selectedIngRecipes = useMemo(() => {
     if (!selectedIng) return [];
     return recipes.filter((r) =>
@@ -740,6 +781,13 @@ export default function InventoryPage() {
   }, [selectedIng, recipes]);
 
   // ── CRUD ──────────────────────────────────────────────────────────────────────
+
+  /** With batches, expiry_date is kept by the database (earliest open batch); the item stores a shelf life */
+  function batchFields(form: typeof BLANK_FORM) {
+    if (batches === null) return { expiry_date: form.expiry_date || null };
+    const days = form.shelf_life_days === "" ? null : Math.max(0, Math.round(Number(form.shelf_life_days)));
+    return { shelf_life_days: Number.isFinite(days) ? days : null };
+  }
 
   async function saveIngredient(form: typeof BLANK_FORM) {
     if (editingIng) {
@@ -754,7 +802,7 @@ export default function InventoryPage() {
           cost_per_unit: form.cost_per_unit,
           supplier: form.supplier || null,
           notes: form.notes || null,
-          expiry_date: form.expiry_date || null,
+          ...batchFields(form),
           updated_at: new Date().toISOString(),
         })
         .eq("id", editingIng.id);
@@ -772,7 +820,7 @@ export default function InventoryPage() {
         cost_per_unit: form.cost_per_unit,
         supplier: form.supplier || null,
         notes: form.notes || null,
-        expiry_date: form.expiry_date || null,
+        ...batchFields(form),
       });
       if (error) { toast.error("Failed to add: " + error.message); return; }
       toast.success(`${form.name} added`);
@@ -1100,7 +1148,16 @@ export default function InventoryPage() {
 
           {/* Selected ingredient recipe usage */}
           {selectedIng && (
-            <div className="border-t shrink-0 max-h-36 overflow-y-auto bg-muted/20 p-3">
+            <div className="border-t shrink-0 max-h-[45%] overflow-y-auto bg-muted/20 p-3 space-y-4">
+              {batches !== null && selectedIngredient && (
+                <BatchList
+                  ingredient={selectedIngredient}
+                  batches={batches.filter((b) => b.ingredient_id === selectedIng)}
+                  staff={{ id: staffId ?? null, name: staffName ?? "" }}
+                  onChanged={() => void loadData()}
+                />
+              )}
+              <div>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-[13px] font-semibold">
                   Used in {selectedIngRecipes.length} recipe{selectedIngRecipes.length !== 1 ? "s" : ""}
@@ -1133,6 +1190,7 @@ export default function InventoryPage() {
                   })}
                 </div>
               )}
+              </div>
             </div>
           )}
         </div>
@@ -1173,6 +1231,7 @@ export default function InventoryPage() {
       {showPanel && (
         <IngredientPanel
           editing={editingIng}
+          batchesOn={batches !== null}
           onClose={() => { setShowPanel(false); setEditingIng(null); }}
           onSave={saveIngredient}
         />

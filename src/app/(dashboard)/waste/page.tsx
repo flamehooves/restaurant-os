@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { ExpiryWaste } from "@/components/waste/expiry-waste";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -255,6 +256,11 @@ export default function WastePage() {
             </div>
           ))}
         </div>
+
+        {/* Expired stock (batches) and what expiry cost */}
+        {outletId && (
+          <ExpiryWaste outletId={outletId} staff={{ id: staffId ?? null, name: staffName ?? "" }} onWrittenOff={() => void loadLogs()} />
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
 
