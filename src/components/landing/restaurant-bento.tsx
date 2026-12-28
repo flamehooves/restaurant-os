@@ -1,9 +1,12 @@
 import { QRCodeSVG } from "qrcode.react";
 import { TableGraphic } from "@/components/tables/table-graphic";
 import { TABLE_STATUS } from "@/lib/table-status";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Reveal } from "./reveal";
+import { EDITION_PATH, type Edition } from "./story-content";
 
-// Restaurant edition: a floor plan on the left, an indexed list of features on the
+// Restaurant edition features: a floor plan on the left, an indexed list of features on the
 // right, separated by rules instead of boxed in cards.
 
 const TABLES = [
@@ -30,14 +33,35 @@ function Feature({ n, title, body, children }: { n: string; title: string; body:
   );
 }
 
-export function RestaurantBento() {
+// On the tea shop page this is the way up ("it grows with you"); on the restaurant
+// page it is that edition's own feature list.
+const INTRO: Record<Edition, { title: string; body: string }> = {
+  tea_shop: {
+    title: "Running a full restaurant? It grows with you.",
+    body: "Switch to the Restaurant edition for tables, a kitchen display, waiters and more outlets. Your menu and history come with you.",
+  },
+  restaurant: {
+    title: "Everything a dining room needs.",
+    body: "Tables, QR ordering, a kitchen display, reviews and franchise tools, all in the Restaurant edition.",
+  },
+};
+
+export function RestaurantBento({ edition }: { edition: Edition }) {
+  const intro = INTRO[edition];
   return (
     <section id="features" className="mx-auto max-w-[1320px] px-5 sm:px-8 py-24 sm:py-36 scroll-mt-16">
       <Reveal className="grid lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8">
-          <h2 className="text-[2.3rem] sm:text-[3.2rem] lg:text-[3.7rem] font-semibold tracking-[-0.04em] leading-[1.02] text-balance">Running a full restaurant? It grows with you.</h2>
+          <h2 className="text-[2.3rem] sm:text-[3.2rem] lg:text-[3.7rem] font-semibold tracking-[-0.04em] leading-[1.02] text-balance">{intro.title}</h2>
         </div>
-        <p className="lg:col-span-4 lg:pt-3 text-[1.05rem] text-charcoal/65 leading-relaxed">Switch to the Restaurant edition for tables, a kitchen display, waiters and more outlets.</p>
+        <div className="lg:col-span-4 lg:pt-3">
+          <p className="text-[1.05rem] text-charcoal/65 leading-relaxed">{intro.body}</p>
+          {edition === "tea_shop" && (
+            <Link href={EDITION_PATH.restaurant} className="mt-6 inline-flex items-center gap-2 text-[15px] font-medium text-charcoal underline decoration-charcoal/25 underline-offset-[6px] hover:decoration-charcoal">
+              See the Restaurant edition <ArrowRight className="size-4" strokeWidth={2} />
+            </Link>
+          )}
+        </div>
       </Reveal>
 
       <div className="mt-16 sm:mt-24 grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">

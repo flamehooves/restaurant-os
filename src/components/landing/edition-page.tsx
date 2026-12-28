@@ -1,4 +1,4 @@
-// One marketing page per edition: scroll story, Inside Restos snapshots, pricing, (restaurant) features, closing CTA.
+// One marketing page per edition: scroll story, Inside Restos snapshots, pricing, restaurant features (the way up on the tea shop page), closing CTA.
 import { Story } from "./story";
 import { Editions } from "./editions";
 import { Snapshots } from "./snapshots";
@@ -16,7 +16,7 @@ export function EditionPage({ edition }: { edition: Edition }) {
         <Story edition={edition} />
         <Snapshots edition={edition} />
         <Editions focus={edition} />
-        {edition === "restaurant" && <RestaurantBento />}
+        <RestaurantBento edition={edition} />
         <ClosingCta />
       </main>
       <SiteFooter />
