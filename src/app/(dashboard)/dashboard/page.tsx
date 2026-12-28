@@ -7,16 +7,16 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import {
   ShoppingCart, Clock, ArrowRight, Users, BookOpen,
-  ChefHat, Store, TrendingUp, AlertTriangle,
+  ChefHat, Store, AlertTriangle,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSkeletonHandoff } from "@/components/ui/skeleton-handoff";
 import { SellableItemsCard } from "@/components/dashboard/sellable-items-card";
 import { ServiceQueueCard } from "@/components/dashboard/service-queue-card";
+import { RevenueCard } from "@/components/dashboard/revenue-card";
 import { OwnerInsights } from "@/components/dashboard/owner-insights";
 
 interface RecentOrder {
@@ -40,32 +40,6 @@ interface ExpiryAlerts {
   expired: number;
   in3Days: number;
   in5Days: number;
-}
-
-function StatCard({ label, value, sub, color, icon: Icon, href, loading }: {
-  label: string; value: string | number; sub?: string;
-  color?: string; icon?: React.ElementType; href?: string; loading?: boolean;
-}) {
-  const phase = useSkeletonHandoff(!!loading);
-  const inner = (
-    <div className="border rounded-xl p-5 bg-card h-full flex flex-col">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs text-muted-foreground font-medium">{label}</span>
-        {Icon && <Icon className="size-4 text-muted-foreground" />}
-      </div>
-      {phase === "content" ? (
-        <div className="handoff-in flex-1 flex flex-col">
-          <div className={cn("text-2xl font-bold tracking-tight flex-1", color)}>{value}</div>
-          {sub && <div className="text-xs text-muted-foreground mt-1">{sub}</div>}
-        </div>
-      ) : (
-        <div className="flex-1 flex flex-col gap-2" aria-busy="true">
-          {phase === "skeleton" && <><Skeleton className="h-7 w-24" /><Skeleton className="h-3.5 w-32" /></>}
-        </div>
-      )}
-    </div>
-  );
-  return href ? <Link href={href} className="block hover:opacity-90 transition-opacity">{inner}</Link> : inner;
 }
 
 export default function DashboardPage() {
@@ -222,45 +196,13 @@ export default function DashboardPage() {
           </Link>
         )}
 
-        {/* Stat cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            label="Today's Revenue"
-            loading={loading}
-            value={loading ? "—" : `₹${stats.todayRevenue.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`}
-            sub={`${stats.todayOrders} orders today`}
-            color="text-emerald-600 dark:text-emerald-400"
-            icon={TrendingUp}
-          />
-          <StatCard
-            label="Active Kitchen Orders"
-            loading={loading}
-            value={loading ? "—" : activeKitchen}
-            sub={activeKitchen === 0 ? "All clear" : `${kitchen.ready} ready to serve`}
-            color={activeKitchen > 0 ? "text-blue-600 dark:text-blue-400" : undefined}
-            icon={ChefHat}
-            href="/kitchen"
-          />
-          <StatCard
-            label="Customers"
-            loading={loading}
-            value={loading ? "—" : stats.totalCustomers}
-            sub="Registered in CRM"
-            icon={Users}
-            href="/customers"
-          />
-          <StatCard
-            label="Menu Items"
-            loading={loading}
-            value={loading ? "—" : stats.menuItems}
-            sub="Across all categories"
-            icon={BookOpen}
-            href="/menu"
-          />
+        {/* Service: revenue (today / month / year) next to the live service queue */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <RevenueCard orgId={orgId} outletId={outletId} />
+          <ServiceQueueCard outletId={outletId} className="lg:col-span-2" />
         </div>
 
         {/* Owner insights: tables, channels, revenue, hourly, top items, payments */}
-        <ServiceQueueCard outletId={outletId} />
         <OwnerInsights outletId={outletId} />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -354,6 +296,21 @@ export default function DashboardPage() {
           {/* Items left to sell — stock-based portions vs sales */}
           <SellableItemsCard orgId={orgId} outletId={outletId} />
           </div>
+
+        {/* At a glance: small, less important counts */}
+        <nav aria-label="At a glance" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {[
+            { href: "/kitchen", icon: ChefHat, n: activeKitchen, label: activeKitchen === 1 ? "order in the kitchen" : "orders in the kitchen" },
+            { href: "/customers", icon: Users, n: stats.totalCustomers, label: stats.totalCustomers === 1 ? "customer" : "customers" },
+            { href: "/menu", icon: BookOpen, n: stats.menuItems, label: "menu items" },
+          ].map(x => (
+            <Link key={x.href} href={x.href}
+              className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 h-8 hover:text-foreground hover:border-foreground/30 transition-colors">
+              <x.icon className="size-3.5" />
+              <span className="font-semibold text-foreground tabular-nums">{loading ? "…" : x.n}</span> {x.label}
+            </Link>
+          ))}
+        </nav>
         </div>
       </div>
     </div>

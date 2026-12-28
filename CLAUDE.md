@@ -100,6 +100,12 @@ All in `globals.css` (Motion system block) + small components; everything is dis
 - `src/lib/table-status.ts` — status colours: occupied red, reserved yellow, available green, cleaning shown as "Inactive" grey
 - Used on the dashboard Table Occupancy card and the Tables → Floor Status view (status dropdown: Available / Reserved / Inactive; Mark Free when occupied)
 
+### Dashboard: revenue and service row (migration 019)
+- Top of the dashboard: **Revenue** card (`src/components/dashboard/revenue-card.tsx`) next to the Service queue (2/3 width). Today big, then this month and this year; paid bills only, refunds taken off
+- "This year" is the calendar year or the financial year (April to March): owner / manager pick it from the card's menu; saved in `organizations.fy_start_month` (1 or 4). Label `2026` or `FY 2026-27`
+- Run `supabase/migrations/019_revenue_year.sql` (after 015): adds `fy_start_month` and RPC `revenue_totals(outlet, today, month, year)` that sums in the database (no 1000-row cap). Without it the card adds up paid bills in the browser page by page and keeps the year choice in localStorage `restos.fyStartMonth`
+- Kitchen orders, customers and menu items are a small "At a glance" row of links at the bottom (the old four stat cards are gone)
+
 ### Dashboard: Items Left to Sell card
 - `src/components/dashboard/sellable-items-card.tsx` — per menu item: units sold (Today / 7d / 30d, from `order_items` joined to outlet `orders`, excl. draft/cancelled) and "can make" portions from current ingredient stock via the linked recipe (`src/lib/portions.ts`)
 - Sort menu: most/least sold, fewest/most left to make, name. Items with no recipe show "No recipe"
