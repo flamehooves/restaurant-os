@@ -26,6 +26,8 @@ import { useReviewQr } from "@/components/reviews/review-qr-dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TablePicker } from "@/components/pos/table-picker";
 import { TeaCounter } from "@/components/pos/tea-counter";
+import { NoteButton, NoteDialog } from "@/components/pos/item-note";
+import { addOne, changeQty, lineId, noteKindFor, qtyOf, setNote } from "@/lib/item-notes";
 import { ServiceQueuePanel } from "@/components/pos/service-queue";
 import { useServiceQueue } from "@/lib/service-queue";
 import { TABLE_STATUS } from "@/lib/table-status";
@@ -37,7 +39,8 @@ import {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface CartItem extends SalesOrderItem { note?: string }
+/** A cart line; `notes` is the special request sent to the kitchen */
+type CartItem = SalesOrderItem;
 
 interface TableRow {
   id: string; number: string; section: string; capacity: number; status: string; occupied_since?: string | null;
@@ -50,9 +53,10 @@ const POINTS_PER_RUPEE = 1;
 
 // ─── Menu item card ───────────────────────────────────────────────────────────
 
-function ItemCard({ item, inCart, onAdd }: {
-  item: MenuItem; inCart: CartItem | undefined; onAdd: () => void;
+function ItemCard({ item, count, onAdd }: {
+  item: MenuItem; count: number; onAdd: () => void;
 }) {
+  const inCart = count > 0;
   return (
     <button
       onClick={onAdd}
@@ -87,7 +91,7 @@ function ItemCard({ item, inCart, onAdd }: {
           <span className="text-sm font-bold tabular-nums">₹{item.basePrice.toFixed(0)}</span>
           {inCart && (
             <span className="size-5 rounded-full bg-foreground text-background flex items-center justify-center text-[12px] font-bold shrink-0">
-              {inCart.quantity}
+              {count}
             </span>
           )}
         </div>
@@ -130,6 +134,7 @@ function RestaurantPOS() {
   const [selectedTable,  setSelectedTable]  = useState<string | null>(null);   // table number
   const [selectedTableId,setSelectedTableId] = useState<string | null>(null);  // table UUID
   const [cart,           setCart]           = useState<CartItem[]>([]);
+  const [noteFor,        setNoteFor]        = useState<string | null>(null); // cart line id
 
   // ── Draft / tab state ──
   const [draftOrder,     setDraftOrder]     = useState<DraftOrder | null>(null);
@@ -240,24 +245,13 @@ function RestaurantPOS() {
     return matchSearch && matchCat && item.isAvailable;
   }), [search, activeCategory, menuItems]);
 
+  // Lines are keyed by line id: a line with a note stays separate from the plain one
   function addToCart(item: MenuItem) {
-    setCart(prev => {
-      const ex = prev.find(c => c.menuItemId === item.id);
-      if (ex) return prev.map(c => c.menuItemId === item.id
-        ? { ...c, quantity: c.quantity + 1, total: (c.quantity + 1) * c.unitPrice } : c);
-      return [...prev, { id: `ci-${Date.now()}`, menuItemId: item.id, name: item.name,
-        quantity: 1, unitPrice: item.basePrice, total: item.basePrice }];
-    });
+    setCart(prev => addOne(prev, () => ({ id: lineId(), menuItemId: item.id, name: item.name,
+      quantity: 1, unitPrice: item.basePrice, total: item.basePrice }), item.id));
   }
-  function updateQty(menuItemId: string, delta: number) {
-    setCart(prev => prev.map(c => {
-      if (c.menuItemId !== menuItemId) return c;
-      const q = c.quantity + delta;
-      if (q <= 0) return null;
-      return { ...c, quantity: q, total: q * c.unitPrice };
-    }).filter(Boolean) as CartItem[]);
-  }
-  function removeFromCart(menuItemId: string) { setCart(prev => prev.filter(c => c.menuItemId !== menuItemId)); }
+  function updateQty(lineKey: string, delta: number) { setCart(prev => changeQty(prev, lineKey, delta)); }
+  function removeFromCart(lineKey: string) { setCart(prev => prev.filter(c => c.id !== lineKey)); }
 
   // ── Totals ──
   const cartSubtotal  = cart.reduce((s, c) => s + c.total, 0);
@@ -326,7 +320,7 @@ function RestaurantPOS() {
       customerName:  matchedCustomer?.name ?? (customerName || undefined),
       customerPhone: customerPhone || undefined,
       customerId:    matchedCustomer?.id ?? undefined,
-      items: cart.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice, total: i.total })),
+      items: cart.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice, total: i.total, notes: i.notes })),
     });
     if (error || !draft) { toast.error("Failed to open tab"); setSubmitting(false); return; }
     setDraftOrder(draft);
@@ -350,7 +344,7 @@ function RestaurantPOS() {
       orderNumber: draftOrder.order_number,
       tableNumber: draftOrder.table_number,
       staffName,
-      items: cart.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice, total: i.total })),
+      items: cart.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice, total: i.total, notes: i.notes })),
       existingSubtotal: draftOrder.subtotal,
     });
     setDraftOrder(prev => prev ? {
@@ -360,7 +354,7 @@ function RestaurantPOS() {
       total:     newTotal,
       items: [...prev.items, ...cart.map((i, idx) => ({
         id: itemIds[idx] ?? `round-${Date.now()}-${idx}`,
-        name: i.name, quantity: i.quantity, unit_price: i.unitPrice, total: i.total,
+        name: i.name, quantity: i.quantity, unit_price: i.unitPrice, total: i.total, notes: i.notes ?? null,
       }))],
     } : null);
     setCart([]);
@@ -454,7 +448,7 @@ function RestaurantPOS() {
       cashierName: staffName,
       paymentMethod,
       printedAt: new Date(),
-      items: draftOrder.items.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unit_price, total: i.total })),
+      items: draftOrder.items.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unit_price, total: i.total, notes: i.notes })),
       subtotal: draftOrder.subtotal + cartSubtotal,
       discountAmount: discount,
       taxAmount: billTax,
@@ -496,7 +490,7 @@ function RestaurantPOS() {
       if (order) {
         await sb.from("order_items").insert(cart.map(i => ({
           order_id: order.id, name: i.name, quantity: i.quantity,
-          unit_price: i.unitPrice, total: i.total,
+          unit_price: i.unitPrice, total: i.total, notes: i.notes || null,
         })));
         const { data: ko } = await sb.from("kitchen_orders").insert({
           order_id: order.id, outlet_id: outletId, order_number: orderNumber,
@@ -507,7 +501,7 @@ function RestaurantPOS() {
         }).select().single();
         if (ko) {
           await sb.from("kitchen_order_items").insert(
-            cart.map(i => ({ kitchen_order_id: ko.id, name: i.name, quantity: i.quantity }))
+            cart.map(i => ({ kitchen_order_id: ko.id, name: i.name, quantity: i.quantity, notes: i.notes || null }))
           );
         }
         // Loyalty
@@ -543,7 +537,7 @@ function RestaurantPOS() {
         cashierName: staffName,
         paymentMethod,
         printedAt: new Date(),
-        items: cart.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice, total: i.total })),
+        items: cart.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice, total: i.total, notes: i.notes })),
         subtotal: simpleSubtotal,
         discountAmount: discount,
         taxAmount: simpleTax,
@@ -774,7 +768,7 @@ function RestaurantPOS() {
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
                       {catItems.map(item => (
-                        <ItemCard key={item.id} item={item} inCart={cart.find(c => c.menuItemId === item.id)} onAdd={() => addToCart(item)} />
+                        <ItemCard key={item.id} item={item} count={qtyOf(cart, item.id)} onAdd={() => addToCart(item)} />
                       ))}
                     </div>
                   </div>
@@ -784,7 +778,7 @@ function RestaurantPOS() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
               {filteredItems.map(item => (
-                <ItemCard key={item.id} item={item} inCart={cart.find(c => c.menuItemId === item.id)} onAdd={() => addToCart(item)} />
+                <ItemCard key={item.id} item={item} count={qtyOf(cart, item.id)} onAdd={() => addToCart(item)} />
               ))}
             </div>
           )}
@@ -853,7 +847,10 @@ function RestaurantPOS() {
                     <span className="size-5 rounded-full bg-muted text-[11px] font-bold flex items-center justify-center shrink-0">
                       {item.quantity}
                     </span>
-                    <span className="flex-1 truncate">{item.name}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block truncate">{item.name}</span>
+                      {item.notes && <span className="block truncate text-[11px] italic text-amber-700 dark:text-amber-400">{item.notes}</span>}
+                    </span>
                     <span className="tabular-nums shrink-0">₹{Number(item.total).toFixed(0)}</span>
                     <button
                       onClick={() => setVoidTarget({ id: item.id, name: item.name, quantity: item.quantity, unit_price: Number(item.unit_price) })}
@@ -900,25 +897,26 @@ function RestaurantPOS() {
                 </div>
               )}
               {cart.map(item => (
-                <div key={item.menuItemId} className="flex items-center gap-2 rounded-lg bg-muted/40 p-2.5">
+                <div key={item.id} className="flex items-center gap-2 rounded-lg bg-muted/40 p-2.5">
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium leading-tight truncate">{item.name}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">₹{item.unitPrice.toFixed(0)} each</p>
+                    <NoteButton note={item.notes} onClick={() => setNoteFor(item.id)} className="mt-1" />
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button onClick={() => updateQty(item.menuItemId, -1)}
+                    <button onClick={() => updateQty(item.id, -1)}
                       className="size-6 rounded border flex items-center justify-center hover:bg-background transition-colors">
                       <Minus className="size-3" />
                     </button>
                     <span className="text-xs font-semibold w-5 text-center tabular-nums">{item.quantity}</span>
-                    <button onClick={() => updateQty(item.menuItemId, 1)}
+                    <button onClick={() => updateQty(item.id, 1)}
                       className="size-6 rounded border flex items-center justify-center hover:bg-background transition-colors">
                       <Plus className="size-3" />
                     </button>
                   </div>
                   <div className="w-14 text-right">
                     <p className="text-xs font-semibold tabular-nums">₹{item.total.toFixed(0)}</p>
-                    <button onClick={() => removeFromCart(item.menuItemId)}
+                    <button onClick={() => removeFromCart(item.id)}
                       className="text-muted-foreground hover:text-red-500 transition-colors">
                       <Trash2 className="size-3 mt-0.5" />
                     </button>
@@ -1249,6 +1247,18 @@ function RestaurantPOS() {
 
       {/* Review QR (opened from the "Get review" toast action after payment) */}
       {reviewQr.dialog}
+
+      {/* Note for one cart line (kitchen request) */}
+      {noteFor && (() => {
+        const line = cart.find(c => c.id === noteFor);
+        if (!line) return null;
+        return (
+          <NoteDialog itemName={line.name} quantity={line.quantity} initial={line.notes}
+              kind={noteKindFor(categories.find(c => c.id === menuItems.find(m => m.id === line.menuItemId)?.categoryId)?.name)}
+            onClose={() => setNoteFor(null)}
+            onSave={(note, justOne) => { setCart(prev => setNote(prev, line.id, note, justOne)); setNoteFor(null); }} />
+        );
+      })()}
 
       {/* Void an item / cancel the tab */}
       {draftOrder && (

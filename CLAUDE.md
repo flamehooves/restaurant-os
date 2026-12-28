@@ -113,6 +113,13 @@ Run `supabase/migrations/018_ingredient_batches.sql` (needs 009 for `ingredients
 - RPCs: `receive_stock(...)` (insert batch + add to stock, skips the trigger via `restos.skip_batch_sync`), `write_off_batch(batch, reason, staff)` (empties it, lowers stock, inserts `waste_logs` with cost, `ingredient_id`, `batch_id`, `days_on_shelf`)
 - UI: Inventory row detail shows Batches (`src/components/inventory/batches.tsx`: list, Receive stock dialog with auto lot `TOM-261228` and auto expiry, Write off); edit panel has Shelf life instead of Expiry date. Waste page top: `ExpiryWaste` (`src/components/waste/expiry-waste.tsx`): Expired / Expiring soon batches with Write off, and charts from the last 90 days of Expired write-offs: value thrown away per item, average days on the shelf per item
 
+### Special requests on dishes (item notes)
+No migration: uses the existing `order_items.notes` and `kitchen_order_items.notes`.
+- Shared logic `src/lib/item-notes.ts`: quick chips per kind (`QUICK_NOTES.drinks` Less sugar, No sugar, Strong, Less milk...; `food` Less spicy, No onion, No tomato, Jain...; `noteKindFor(categoryName)` picks), `addOne` / `changeQty` / `setNote` (a line with a note stays separate; "Just 1 of them" splits one off; same item + same note merges). UI `src/components/pos/item-note.tsx` (`NoteButton`, `NoteDialog`: chips + free text, max 120 chars)
+- Entered on: **Take Orders** (`/waiter`: "Add note" chip under each dish in the round; the list has dish photos, alternating rows, and dishes in the round tinted green with a bar), **POS** cart lines, **Tea counter** (chips row above Cash / UPI), **QR ordering** (per dish in the cart; "For the whole order" field is added to every kitchen line, e.g. allergies)
+- Carried by `openTableTab` / `addRoundToTab` / `insertKitchenItems` (`crud.ts`) and the direct inserts in POS, tea counter and QR
+- Shown on: kitchen cards, station ticket cards, station **By item** tiles (grouped by name + note via `itemKey`, so "Tea, less sugar" is its own tile), POS open tab, Take Orders "Already ordered", Order History detail, printed bill
+
 ### Kitchen item ready toggles
 - Each item on a New/Preparing kitchen card has a switch (or tap the row) that sets `kitchen_order_items.is_ready` / `ready_at` (migration `012_kitchen_item_ready.sql`)
 - Ticking an item on a New order moves it to Preparing; ticking the last item moves the order to Ready automatically

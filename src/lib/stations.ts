@@ -53,6 +53,8 @@ export interface PendingLine extends StationLine {
 export interface ItemGroup {
   key: string;
   name: string;
+  /** Special request shared by every line in the group ("Less sugar"); null = plain */
+  notes: string | null;
   station: string | null;
   total: number;
   /** FIFO: oldest ticket first */
@@ -159,14 +161,20 @@ export function pendingLines(tickets: StationTicket[], station: string, stationC
     a.id.localeCompare(b.id));
 }
 
-/** Aggregate pending lines by item name (case-insensitive), oldest-waiting group first. */
+/** Tile key: item name, plus the note when there is one, so "Tea, less sugar" is made apart from plain Tea */
+export function itemKey(l: { name: string; notes?: string | null }) {
+  const note = (l.notes ?? "").trim().toLowerCase();
+  return l.name.trim().toLowerCase() + (note ? ` | ${note}` : "");
+}
+
+/** Aggregate pending lines by item name + note (case-insensitive), oldest-waiting group first. */
 export function groupByItem(lines: PendingLine[]): ItemGroup[] {
   const map = new Map<string, ItemGroup>();
   for (const l of lines) {
-    const key = l.name.trim().toLowerCase();
+    const key = itemKey(l);
     const g = map.get(key);
     if (g) { g.total += l.quantity; g.lines.push(l); }
-    else map.set(key, { key, name: l.name.trim(), station: l.station, total: l.quantity, lines: [l], oldestAt: l.ticket.created_at });
+    else map.set(key, { key, name: l.name.trim(), notes: l.notes?.trim() || null, station: l.station, total: l.quantity, lines: [l], oldestAt: l.ticket.created_at });
   }
   return [...map.values()].sort((a, b) => a.oldestAt.localeCompare(b.oldestAt));
 }

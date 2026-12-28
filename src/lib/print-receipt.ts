@@ -3,6 +3,8 @@ export interface ReceiptItem {
   quantity: number;
   unitPrice: number;
   total: number;
+  /** Special request, printed under the item */
+  notes?: string | null;
 }
 
 export interface ReceiptData {
@@ -42,6 +44,7 @@ export function printReceipt(data: ReceiptData): void {
     <tr>
       <td style="padding:2px 0;vertical-align:top;">
         ${item.name}<br/>
+        ${item.notes ? `<span style="font-style:italic;font-size:10px;">${item.notes.replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c] as string))}</span><br/>` : ""}
         <span style="color:#666;font-size:10px;">${item.quantity} × ${fmt(item.unitPrice)}</span>
       </td>
       <td style="padding:2px 0;text-align:right;vertical-align:top;white-space:nowrap;">${fmt(item.total)}</td>

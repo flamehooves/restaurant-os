@@ -9,6 +9,8 @@ import { ShoppingCart, Plus, Minus, ChevronRight, CheckCircle2, UtensilsCrossed,
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { NoteButton, NoteDialog } from "@/components/pos/item-note";
+import { cleanNote, noteKindFor } from "@/lib/item-notes";
 
 interface CartItem {
   menuItemId: string;
@@ -17,6 +19,8 @@ interface CartItem {
   unitPrice: number;
   total: number;
   imageUrl?: string;
+  /** "Less spicy", "no onion": goes to the kitchen with this dish */
+  notes?: string;
 }
 
 interface MenuItemRow {
@@ -59,6 +63,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [noteFor, setNoteFor] = useState<string | null>(null); // menuItemId
   const [checkoutStep, setCheckoutStep] = useState<"menu" | "details" | "confirmed">("menu");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -169,6 +174,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
             quantity: item.quantity,
             unit_price: item.unitPrice,
             total: item.total,
+            notes: item.notes || null,
           }))
         );
 
@@ -189,7 +195,8 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
               kitchen_order_id: ko.id,
               name: item.name,
               quantity: item.quantity,
-              notes: specialRequest || undefined,
+              // the dish's own note, then anything for the whole order (allergies)
+              notes: [item.notes, cleanNote(specialRequest)].filter(Boolean).join(" · ") || null,
             }))
           );
         }
@@ -403,6 +410,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{c.name}</p>
                         <p className="text-xs text-muted-foreground">₹{c.unitPrice}/ea</p>
+                        <NoteButton note={c.notes} onClick={() => setNoteFor(c.menuItemId)} className="mt-0.5" />
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <button onClick={() => updateQty(c.menuItemId, -1)} className="size-6 rounded-full bg-muted flex items-center justify-center"><Minus className="size-3" /></button>
@@ -438,8 +446,9 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
                     <Input value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} placeholder="10-digit mobile number" type="tel" className="h-11" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground block mb-1.5">Special requests <span className="text-muted-foreground/50">(optional)</span></label>
-                    <Input value={specialRequest} onChange={e => setSpecialRequest(e.target.value)} placeholder="Allergies, preferences..." className="h-11" />
+                    <label className="text-xs font-medium text-muted-foreground block mb-1.5">For the whole order <span className="text-muted-foreground/50">(optional)</span></label>
+                    <Input value={specialRequest} onChange={e => setSpecialRequest(e.target.value)} placeholder="Allergies, e.g. no nuts in anything" className="h-11" />
+                    <p className="text-[12px] text-muted-foreground mt-1">For one dish, go back and tap Add note under it.</p>
                   </div>
                   {customerPhone && (
                     <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-300">
@@ -459,6 +468,16 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
           </div>
         </div>
       )}
+      {noteFor && (() => {
+        const line = cart.find(c => c.menuItemId === noteFor);
+        if (!line) return null;
+        const catName = categories.find(c => c.id === menuItems.find(m => m.id === line.menuItemId)?.category_id)?.name;
+        return (
+          <NoteDialog itemName={line.name} quantity={1} initial={line.notes} kind={noteKindFor(catName)}
+            onClose={() => setNoteFor(null)}
+            onSave={note => { setCart(prev => prev.map(c => c.menuItemId === line.menuItemId ? { ...c, notes: note || undefined } : c)); setNoteFor(null); }} />
+        );
+      })()}
     </div>
   );
 }

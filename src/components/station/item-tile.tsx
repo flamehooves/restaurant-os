@@ -35,6 +35,11 @@ export function ItemTile({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-2xl sm:text-3xl font-semibold leading-tight break-words">{group.name}</h3>
+          {group.notes && (
+            <p className="mt-1.5 inline-flex rounded-lg bg-amber-100 px-2 py-1 text-base font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+              {group.notes}
+            </p>
+          )}
           <p className={cn(
             "mt-1 flex items-center gap-1.5 text-sm",
             level === "red" ? "text-red-600 dark:text-red-400 font-semibold"

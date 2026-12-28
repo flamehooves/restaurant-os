@@ -292,6 +292,7 @@ export interface DraftItem {
   quantity: number;
   unit_price: number;
   total: number;
+  notes?: string | null;
 }
 
 export interface DraftOrder {
@@ -341,7 +342,7 @@ export async function getActiveDraftForTable(
     // Voided lines stay in the DB for the audit trail but are not part of the tab
     items:         ((row.order_items as (DraftItem & { status?: string })[]) ?? [])
       .filter(i => i.status !== "void")
-      .map(i => ({ id: i.id, name: i.name, quantity: Number(i.quantity), unit_price: Number(i.unit_price), total: Number(i.total) })),
+      .map(i => ({ id: i.id, name: i.name, quantity: Number(i.quantity), unit_price: Number(i.unit_price), total: Number(i.total), notes: i.notes ?? null })),
   };
 }
 
@@ -351,13 +352,13 @@ export async function getActiveDraftForTable(
  */
 async function insertKitchenItems(
   kitchenOrderId: string,
-  lines: { name: string; quantity: number; orderItemId?: string }[],
+  lines: { name: string; quantity: number; orderItemId?: string; notes?: string | null }[],
 ) {
   const sb = createClient();
-  const linked = lines.map(l => ({ kitchen_order_id: kitchenOrderId, name: l.name, quantity: l.quantity, order_item_id: l.orderItemId ?? null }));
+  const linked = lines.map(l => ({ kitchen_order_id: kitchenOrderId, name: l.name, quantity: l.quantity, notes: l.notes || null, order_item_id: l.orderItemId ?? null }));
   const { error } = await sb.from("kitchen_order_items").insert(linked);
   if (error) {
-    await sb.from("kitchen_order_items").insert(lines.map(l => ({ kitchen_order_id: kitchenOrderId, name: l.name, quantity: l.quantity })));
+    await sb.from("kitchen_order_items").insert(lines.map(l => ({ kitchen_order_id: kitchenOrderId, name: l.name, quantity: l.quantity, notes: l.notes || null })));
   }
 }
 
@@ -372,7 +373,7 @@ export async function openTableTab(payload: {
   customerName?: string;
   customerPhone?: string;
   customerId?: string;
-  items: { name: string; quantity: number; unitPrice: number; total: number }[];
+  items: { name: string; quantity: number; unitPrice: number; total: number; notes?: string | null }[];
 }) {
   const sb = createClient();
   const now = new Date().toISOString();
@@ -409,6 +410,7 @@ export async function openTableTab(payload: {
       quantity:   i.quantity,
       unit_price: i.unitPrice,
       total:      i.total,
+      notes:      i.notes || null,
     }))
   ).select("id");
 
@@ -426,7 +428,7 @@ export async function openTableTab(payload: {
   }).select().single();
 
   if (ko) {
-    await insertKitchenItems(ko.id, payload.items.map((i, idx) => ({ name: i.name, quantity: i.quantity, orderItemId: insertedItems?.[idx]?.id })));
+    await insertKitchenItems(ko.id, payload.items.map((i, idx) => ({ name: i.name, quantity: i.quantity, notes: i.notes, orderItemId: insertedItems?.[idx]?.id })));
   }
 
   // 4. Mark table occupied + open session
@@ -475,7 +477,7 @@ export async function addRoundToTab(payload: {
   orderNumber: string;
   tableNumber: string;
   staffName: string;
-  items: { name: string; quantity: number; unitPrice: number; total: number }[];
+  items: { name: string; quantity: number; unitPrice: number; total: number; notes?: string | null }[];
   existingSubtotal: number;
 }) {
   const sb = createClient();
@@ -499,6 +501,7 @@ export async function addRoundToTab(payload: {
       quantity:   i.quantity,
       unit_price: i.unitPrice,
       total:      i.total,
+      notes:      i.notes || null,
     }))
   ).select("id");
 
@@ -514,7 +517,7 @@ export async function addRoundToTab(payload: {
   }).select().single();
 
   if (ko) {
-    await insertKitchenItems(ko.id, payload.items.map((i, idx) => ({ name: i.name, quantity: i.quantity, orderItemId: insertedItems?.[idx]?.id })));
+    await insertKitchenItems(ko.id, payload.items.map((i, idx) => ({ name: i.name, quantity: i.quantity, notes: i.notes, orderItemId: insertedItems?.[idx]?.id })));
   }
 
   return { newSubtotal, newTax, newTotal, itemIds: (insertedItems ?? []).map(r => r.id as string) };
@@ -690,7 +693,7 @@ export async function mergeTabToTable(payload: {
   // 1. Get source order items
   const { data: fromItems } = await sb
     .from("order_items")
-    .select("name, quantity, unit_price, total")
+    .select("name, quantity, unit_price, total, notes")
     .eq("order_id", payload.fromOrderId);
 
   // 2. Get source order subtotal

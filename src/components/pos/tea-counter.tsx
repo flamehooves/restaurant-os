@@ -16,11 +16,14 @@ import { useServiceQueue } from "@/lib/service-queue";
 import { ServiceQueuePanel } from "@/components/pos/service-queue";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Topbar } from "@/components/layout/topbar";
+import { NoteButton, NoteDialog } from "@/components/pos/item-note";
+import { addOne, changeQty, lineId, noteKindFor, qtyOf as qtyInCart, setNote, type NoteLine } from "@/lib/item-notes";
 
 const TAX_RATE = 0.05;
 
 interface TItem { id: string; name: string; price: number; station: string | null; category: string; image: string | null; available: boolean; }
-interface Line { item: TItem; qty: number; }
+/** A bill line; a line with a note ("less sugar") stays separate from the plain one */
+interface Line extends NoteLine { item: TItem }
 
 export function TeaCounter() {
   const { orgId, outletId, staffName } = useOrg();
@@ -31,6 +34,7 @@ export function TeaCounter() {
   const [busy, setBusy] = useState<"cash" | "upi" | null>(null);
   const [lastToken, setLastToken] = useState<{ token: number; summary: string } | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [noteFor, setNoteFor] = useState<string | null>(null); // line id
   const queue = useServiceQueue(outletId);
 
   useEffect(() => {
@@ -54,17 +58,18 @@ export function TeaCounter() {
   }, [orgId]);
 
   const shown = useMemo(() => items.filter(i => i.available && (cat === "All" || i.category === cat)), [items, cat]);
-  const qtyOf = (id: string) => lines.find(l => l.item.id === id)?.qty ?? 0;
-  const count = lines.reduce((s, l) => s + l.qty, 0);
-  const subtotal = lines.reduce((s, l) => s + l.qty * l.item.price, 0);
+  const qtyOf = (id: string) => qtyInCart(lines, id);
+  const count = lines.reduce((s, l) => s + l.quantity, 0);
+  const subtotal = lines.reduce((s, l) => s + l.total, 0);
   const total = Math.round(subtotal * (1 + TAX_RATE));
 
   function add(item: TItem, delta = 1) {
     setLines(prev => {
-      const ex = prev.find(l => l.item.id === item.id);
-      if (!ex) return delta > 0 ? [...prev, { item, qty: delta }] : prev;
-      const q = ex.qty + delta;
-      return q <= 0 ? prev.filter(l => l.item.id !== item.id) : prev.map(l => l.item.id === item.id ? { ...l, qty: q } : l);
+      if (delta > 0) return addOne(prev, () => ({ id: lineId(), menuItemId: item.id, item, quantity: 1, unitPrice: item.price, total: item.price }), item.id);
+      // one less: from the line without a note first, else the newest
+      const mine = prev.filter(l => l.menuItemId === item.id);
+      const pick = mine.find(l => !l.notes) ?? mine[mine.length - 1];
+      return pick ? changeQty(prev, pick.id, -1) : prev;
     });
   }
 
@@ -90,8 +95,8 @@ export function TeaCounter() {
       if (error || !order) throw new Error(error?.message ?? "Order failed");
 
       await sb.from("order_items").insert(lines.map(l => ({
-        order_id: order.id, menu_item_id: l.item.id, name: l.item.name, quantity: l.qty,
-        unit_price: l.item.price, total: l.qty * l.item.price,
+        order_id: order.id, menu_item_id: l.item.id, name: l.item.name, quantity: l.quantity,
+        unit_price: l.item.price, total: l.total, notes: l.notes || null,
       })));
 
       // Take milk, tea powder… out of stock using each item's recipe (migration 017; skipped if not run yet)
@@ -111,14 +116,14 @@ export function TeaCounter() {
       if (ko) {
         // Nothing to make for biscuits & co: they are ready the moment they are billed
         const rows = lines.map(l => ({
-          kitchen_order_id: ko.id, name: l.item.name, quantity: l.qty,
+          kitchen_order_id: ko.id, name: l.item.name, quantity: l.quantity, notes: l.notes || null,
           station: l.item.station, is_ready: !l.item.station, ready_at: l.item.station ? null : now,
         }));
         const { error: kiErr } = await sb.from("kitchen_order_items").insert(rows);
         if (kiErr) await sb.from("kitchen_order_items").insert(rows.map(r => ({ ...r, station: undefined })));
       }
 
-      const summary = lines.map(l => `${l.qty} ${l.item.name}`).join(", ");
+      const summary = lines.map(l => `${l.quantity} ${l.item.name}${l.notes ? ` (${l.notes})` : ""}`).join(", ");
       setLastToken({ token, summary });
       setLines([]);
       toast.success(`Token ${token} · ₹${Math.round(subtotal + tax)} ${method === "upi" ? "UPI" : "cash"}`, {
@@ -219,7 +224,7 @@ export function TeaCounter() {
         <div className="flex items-center gap-2 text-sm">
           <span className="font-semibold tabular-nums">{count} item{count === 1 ? "" : "s"}</span>
           <span className="text-muted-foreground truncate flex-1">
-            {lines.map(l => `${l.qty} ${l.item.name}`).join(" · ") || "Tap items to add"}
+            {lines.map(l => `${l.quantity} ${l.item.name}`).join(" · ") || "Tap items to add"}
           </span>
           {lines.length > 0 && (
             <button onClick={() => setLines([])} className="text-muted-foreground hover:text-foreground p-1" aria-label="Clear bill">
@@ -227,6 +232,18 @@ export function TeaCounter() {
             </button>
           )}
         </div>
+        {lines.length > 0 && (
+          <div className="flex gap-1.5 overflow-x-auto -mx-3 px-3 pb-0.5" aria-label="Notes for the tea master">
+            {lines.map(l => (
+              <span key={l.id} className={cn("shrink-0 inline-flex items-center gap-1 rounded-full border h-8 pl-2.5 pr-2 text-xs",
+                l.notes && "border-amber-300 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/20")}>
+                <span className="font-semibold tabular-nums">{l.quantity}</span>
+                <span className="max-w-[9rem] truncate">{l.item.name}</span>
+                <NoteButton note={l.notes} onClick={() => setNoteFor(l.id)} className="text-xs max-w-[10rem]" />
+              </span>
+            ))}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <button
             disabled={!count || !!busy}
@@ -249,6 +266,16 @@ export function TeaCounter() {
           <ClipboardList className="size-3.5" /> {queue.counts.inKitchen} being made · {queue.counts.waiting} waiting to be handed out
         </button>
       </div>
+
+      {noteFor && (() => {
+        const line = lines.find(l => l.id === noteFor);
+        if (!line) return null;
+        return (
+          <NoteDialog itemName={line.item.name} quantity={line.quantity} initial={line.notes} kind={noteKindFor(line.item.category)}
+            onClose={() => setNoteFor(null)}
+            onSave={(note, justOne) => { setLines(prev => setNote(prev, line.id, note, justOne)); setNoteFor(null); }} />
+        );
+      })()}
 
       <ServiceQueuePanel
         open={queueOpen}

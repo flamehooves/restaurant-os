@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowLeft, Bell, BellOff, CheckCircle2, ChefHat, LayoutG
 import { cn } from "@/lib/utils";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
-  ALL_STATIONS, groupByItem, lineMatchesStation, pendingLines,
+  ALL_STATIONS, groupByItem, itemKey, lineMatchesStation, pendingLines,
   type ItemGroup, type StationLine, type StationTicket,
 } from "@/lib/stations";
 import { ItemTile } from "./item-tile";
@@ -54,7 +54,7 @@ export function StationScreen(p: StationScreenProps) {
 
   const highlightedNames = useMemo(() => {
     const s = new Set<string>();
-    for (const l of pending) if (p.highlightedIds.has(l.id)) s.add(l.name.trim().toLowerCase());
+    for (const l of pending) if (p.highlightedIds.has(l.id)) s.add(itemKey(l));
     return s;
   }, [pending, p.highlightedIds]);
 

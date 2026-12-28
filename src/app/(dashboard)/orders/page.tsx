@@ -27,6 +27,7 @@ interface OrderItem {
   quantity: number;
   unit_price: number;
   total: number;
+  notes?: string | null;  // special request ("less sugar")
   status?: string;        // 'active' | 'void' (migration 015)
   void_reason?: string | null;
   voided_by?: string | null;
@@ -292,7 +293,10 @@ function DetailPanel({ order, onClose, onReviewQr, reviewBusy, role, outletId, s
                   <span className="size-6 rounded-full bg-muted text-muted-foreground text-[12px] font-bold flex items-center justify-center shrink-0">
                     {item.quantity}
                   </span>
-                  <span className="flex-1 text-sm">{item.name}</span>
+                  <span className="flex-1 text-sm">
+                    {item.name}
+                    {item.notes && <span className="block text-xs italic text-amber-700 dark:text-amber-400">{item.notes}</span>}
+                  </span>
                   <span className="text-xs font-semibold tabular-nums text-right shrink-0">
                     ₹{Number(item.total).toLocaleString("en-IN")}
                   </span>
