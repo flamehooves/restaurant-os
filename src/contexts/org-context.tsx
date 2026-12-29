@@ -3,7 +3,8 @@
 import { planIdFor, type PlanId } from "@/lib/plans";
 import { createContext, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { setupOrganization } from "@/lib/setup";
+import { joinInvitation } from "@/lib/setup";
+import { SetupChooser } from "@/components/onboarding/setup-chooser";
 
 interface OrgData {
   orgId: string;
@@ -37,6 +38,9 @@ export function useOrg() {
 export function OrgProvider({ children }: { children: React.ReactNode }) {
   const [org, setOrg] = useState<OrgData | null>(null);
   const [loading, setLoading] = useState(true);
+  // New owner with no invitation: ask what they run before creating anything
+  const [needsSetup, setNeedsSetup] = useState<{ userId: string; email: string } | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const supabase = createClient();
@@ -52,7 +56,12 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
         .single();
 
       if (!staff) {
-        await setupOrganization(user.id, user.email ?? "owner@restos.in");
+        const joined = await joinInvitation(user.id, user.email ?? "");
+        if (!joined) {
+          setNeedsSetup({ userId: user.id, email: user.email ?? "" });
+          setLoading(false);
+          return;
+        }
         const { data: fresh } = await supabase
           .from("staff")
           .select("*")
@@ -89,7 +98,7 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
     }
 
     load();
-  }, []);
+  }, [reloadKey]);
 
   if (loading) {
     return (
@@ -100,6 +109,11 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     );
+  }
+
+  if (needsSetup && !org) {
+    return <SetupChooser userId={needsSetup.userId} email={needsSetup.email}
+      onDone={() => { setNeedsSetup(null); setLoading(true); setReloadKey(k => k + 1); }} />;
   }
 
   if (!org) return null;

@@ -16,6 +16,7 @@ import {
 const CHOICES: { id: PlanId; icon: typeof Coffee }[] = [
   { id: "tea_free", icon: Coffee },
   { id: "tea_shop", icon: Coffee },
+  { id: "resto_free", icon: UtensilsCrossed },
   { id: "restaurant", icon: UtensilsCrossed },
 ];
 
@@ -74,7 +75,7 @@ export function BusinessTypeCard() {
     <section className="rounded-xl border p-5 mb-6">
       <h2 className="text-sm font-semibold">Plan</h2>
       <p className="text-xs text-muted-foreground mt-0.5 mb-4">Changes the price, the POS, the menu bar and which screens staff see. Prices are before GST.</p>
-      <div className="grid md:grid-cols-3 gap-3">
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {CHOICES.map(c => {
           const plan = PLANS[c.id];
           const active = planId === c.id;
@@ -125,7 +126,7 @@ export function BusinessTypeCard() {
               {plan.limits && (
                 <p className="text-[12px] text-muted-foreground border-t pt-2">
                   {plan.limits.monthlyItems != null && <><strong className="text-foreground">{plan.limits.monthlyItems} items sold a month</strong> · </>}
-                  {plan.limits.outlets} outlet · {plan.limits.staff} staff logins · {plan.limits.menuItems} menu items · {plan.limits.ingredients} stock items
+                  {plan.limits.outlets} outlet · {plan.limits.staff} staff logins · {plan.limits.menuItems} menu items · {plan.limits.ingredients} stock items{plan.limits.tables > 0 ? ` · ${plan.limits.tables} tables` : ""}
                 </p>
               )}
             </button>
@@ -142,7 +143,7 @@ export function BusinessTypeCard() {
                 ? `₹${pendingPlan.pricePerUser} per user a month + GST${restoTotal != null ? ` (₹${restoTotal} for your ${users} user${users === 1 ? "" : "s"} today)` : ""}, from your next renewal. Adding a staff login adds ₹${pendingPlan.pricePerUser}. ${BILLING.renewal}`
                 : pendingPlan?.pricePerMonth
                   ? `₹${pendingPlan.pricePerMonth} a month + GST from your next renewal. ${BILLING.renewal}`
-                  : `Free, with up to ${pendingPlan?.limits?.monthlyItems} items sold a month. Any paid plan stops renewing. If you already have more staff, menu items or stock items than Free allows, nothing is deleted, but you cannot add more.`}
+                  : `Free, with up to ${pendingPlan?.limits?.monthlyItems} items sold a month. Any paid plan stops renewing. If you already have more staff, menu items, stock items or tables than Free allows, nothing is deleted, but you cannot add more.`}
               {editionChanges ? " The menu bar, POS and staff screens change straight away." : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>

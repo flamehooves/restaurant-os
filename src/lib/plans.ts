@@ -4,7 +4,7 @@
 // Plan    = what is paid (organizations.plan): the Tea Shop edition has a Free and a paid plan.
 
 export type Edition = "restaurant" | "tea_shop";
-export type PlanId = "tea_free" | "tea_shop" | "restaurant";
+export type PlanId = "tea_free" | "tea_shop" | "resto_free" | "restaurant";
 
 export interface PlanLimits {
   outlets: number;
@@ -12,6 +12,8 @@ export interface PlanLimits {
   staff: number;
   menuItems: number;
   ingredients: number;
+  /** Dine-in tables with QR codes (0 = the edition has no tables) */
+  tables: number;
   /** Items sold per calendar month (a cup of tea counts as one); null = no limit */
   monthlyItems: number | null;
 }
@@ -47,7 +49,7 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Tea Shop Free",
     pricePerMonth: 0,
     tagline: "For a small stall getting started",
-    limits: { outlets: 1, staff: 2, menuItems: 15, ingredients: 10, monthlyItems: 250 },
+    limits: { outlets: 1, staff: 2, menuItems: 15, ingredients: 10, tables: 0, monthlyItems: 250 },
     includes: TEA_FEATURES,
     excludes: TEA_EXCLUDES,
   },
@@ -57,9 +59,19 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Tea Shop",
     pricePerMonth: 250,
     tagline: "For tea stalls, coffee counters and tiffin shops",
-    limits: { outlets: 1, staff: 3, menuItems: 40, ingredients: 25, monthlyItems: null },
+    limits: { outlets: 1, staff: 3, menuItems: 40, ingredients: 25, tables: 0, monthlyItems: null },
     includes: TEA_FEATURES,
     excludes: TEA_EXCLUDES,
+  },
+  resto_free: {
+    id: "resto_free",
+    edition: "restaurant",
+    name: "Restaurant Free",
+    pricePerMonth: 0,
+    tagline: "For a small restaurant trying Restos",
+    limits: { outlets: 1, staff: 2, menuItems: 30, ingredients: 20, tables: 6, monthlyItems: 500 },
+    includes: ["POS, kitchen display and Take Orders for servers", "Tables with QR ordering and loyalty points", "Inventory, recipes and waste log", "Reviews, customers and reports"],
+    excludes: ["Multiple outlets", "More than 6 tables or 2 staff logins"],
   },
   restaurant: {
     id: "restaurant",
@@ -75,7 +87,7 @@ export const PLANS: Record<PlanId, Plan> = {
 
 /** The plan an organization is on, from its business_type and plan columns */
 export function planIdFor(businessType: Edition, plan: string | null | undefined): PlanId {
-  if (businessType === "restaurant") return "restaurant";
+  if (businessType === "restaurant") return plan === "resto_free" ? "resto_free" : "restaurant";
   return plan === "tea_free" ? "tea_free" : "tea_shop";
 }
 
@@ -104,9 +116,10 @@ export function limitMessage(planId: PlanId, key: CountKey, current: number): st
   const limits = plan.limits;
   if (!limits || current < limits[key]) return null;
   const what: Record<CountKey, string> = {
-    outlets: "outlet", staff: "staff logins", menuItems: "menu items", ingredients: "stock items",
+    outlets: "outlet", staff: "staff logins", menuItems: "menu items", ingredients: "stock items", tables: "tables",
   };
-  const next = planId === "tea_free" ? `the Tea Shop plan (${priceLabel(PLANS.tea_shop)})` : "the Restaurant edition";
+  const next = planId === "tea_free" ? `the Tea Shop plan (${priceLabel(PLANS.tea_shop)})`
+    : planId === "resto_free" ? `the Restaurant plan (${priceLabel(PLANS.restaurant)})` : "the Restaurant edition";
   return `${plan.name} includes ${limits[key]} ${what[key]}. Move to ${next} in Settings for more.`;
 }
 
@@ -115,5 +128,6 @@ export function monthlyItemsMessage(planId: PlanId, soldThisMonth: number, addin
   const cap = getPlan(planId).limits?.monthlyItems;
   if (cap == null || soldThisMonth + adding <= cap) return null;
   const left = Math.max(0, cap - soldThisMonth);
-  return `${getPlan(planId).name} covers ${cap} items a month and ${left === 0 ? "this month's are used up" : `only ${left} are left this month`}. Move to the Tea Shop plan (${priceLabel(PLANS.tea_shop)}) in Settings for unlimited sales.`;
+  const up = planId === "resto_free" ? `the Restaurant plan (${priceLabel(PLANS.restaurant)})` : `the Tea Shop plan (${priceLabel(PLANS.tea_shop)})`;
+  return `${getPlan(planId).name} covers ${cap} items a month and ${left === 0 ? "this month's are used up" : `only ${left} are left this month`}. Move to ${up} in Settings for unlimited sales.`;
 }

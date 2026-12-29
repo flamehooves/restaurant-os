@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Printer, Download, Plus, X, Pencil, Check, Store, LayoutGrid, QrCode, Clock, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { limitMessage } from "@/lib/plans";
 import { TableGraphic } from "@/components/tables/table-graphic";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TABLE_STATUS, TABLE_STATUS_ORDER, tableStatus, type TableStatus } from "@/lib/table-status";
@@ -274,7 +275,7 @@ function defaultQrBase() {
 }
 
 export default function TablesPage() {
-  const { outletId } = useOrg();
+  const { outletId, planId } = useOrg();
   const [tables, setTables]   = useState<TableEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView]       = useState<"qr" | "floor">("floor");
@@ -323,6 +324,8 @@ export default function TablesPage() {
   }, [outletId]);
 
   async function addTable(label: string, section: string, capacity: number) {
+    const over = limitMessage(planId, "tables", tables.length);
+    if (over) { toast.error(over); return; }
     const { data, error } = await createRestaurantTable(outletId, { number: label, section, capacity });
     if (error) { toast.error("Failed to add table: " + error.message); return; }
     await load();

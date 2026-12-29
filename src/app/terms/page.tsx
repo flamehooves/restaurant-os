@@ -28,6 +28,7 @@ export default function TermsPage() {
       <S id="billing" title="3. Plans, billing and automatic renewal">
         <ul>
           <li><strong>{free.name}</strong> costs nothing and does not renew. It covers up to {free.limits?.monthlyItems} items sold per calendar month; when they are used up, billing on the counter pauses until the next month or until you move to a paid plan.</li>
+          <li><strong>{PLANS.resto_free.name}</strong> costs nothing and does not renew. It covers one outlet, {PLANS.resto_free.limits?.tables} tables, {PLANS.resto_free.limits?.staff} logins and up to {PLANS.resto_free.limits?.monthlyItems} items sold per calendar month; when they are used up, new orders (including QR orders) pause until the next month or until you move to a paid plan.</li>
           <li>The <strong>{tea.name}</strong> plan costs ₹{tea.pricePerMonth} per month {BILLING.taxNote}.</li>
           <li>The <strong>{resto.name}</strong> edition costs ₹{resto.pricePerUser} per user per month {BILLING.taxNote}. A user is each staff login, the owner included, plus invitations not yet accepted. The amount for a month is based on the number of users on the renewal date; adding a user during the month is charged from the next renewal.</li>
           <li><strong>Subscriptions renew automatically every month</strong> at the then current price until you cancel. We will tell you at least 30 days before a price change takes effect, and you can cancel before it does.</li>

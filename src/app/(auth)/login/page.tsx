@@ -146,7 +146,7 @@ export default function LoginPage() {
                   : "Use the exact email your manager invited, then choose a password."
                 : mode === "signin"
                   ? "Sign in to your restaurant workspace"
-                  : "Your account starts on Tea Shop Free: up to 250 items sold a month, no card needed. Move to a paid plan in Settings whenever you like."}
+                  : "After signing up you pick Tea shop or Restaurant. Both start on a free plan, no card needed. Move to a paid plan in Settings whenever you like."}
             </p>
           </div>
 

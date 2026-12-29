@@ -20,6 +20,8 @@ import type { MenuItem, SalesOrderItem, Customer } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import { useOrg } from "@/contexts/org-context";
 import { cn } from "@/lib/utils";
+import { getPlan, monthlyItemsMessage } from "@/lib/plans";
+import { itemsSoldThisMonth } from "@/lib/usage";
 import { toast } from "sonner";
 import { printReceipt } from "@/lib/print-receipt";
 import { useReviewQr } from "@/components/reviews/review-qr-dialog";
@@ -109,7 +111,15 @@ export default function POSPage() {
 }
 
 function RestaurantPOS() {
-  const { outletId, orgId, staffName, orgName, orgLogo, role } = useOrg();
+  const { outletId, orgId, staffName, orgName, orgLogo, role, planId } = useOrg();
+
+  /** Free plans: block sending past the monthly sales cap (fresh count each time) */
+  async function overMonthlyCap(adding: number): Promise<boolean> {
+    if (getPlan(planId).limits?.monthlyItems == null) return false;
+    const msg = monthlyItemsMessage(planId, await itemsSoldThisMonth(outletId), adding);
+    if (msg) toast.error("Monthly limit reached", { description: msg });
+    return !!msg;
+  }
   const reviewQr = useReviewQr();
 
   // Fetch org details for receipt (address, phone, GSTIN)
@@ -216,6 +226,10 @@ function RestaurantPOS() {
     if (draft) {
       setCustomerName(draft.customer_name ?? "");
       setCustomerPhone(draft.customer_phone ?? "");
+      // A QR guest's phone: load their loyalty profile so the bill credits their points
+      if (draft.customer_phone) void handlePhoneLookup(draft.customer_phone).then(() => {
+        if (draft.customer_name) setCustomerName(prev => prev || draft.customer_name || "");
+      });
       toast.info(`Table ${tableNumber} has an open tab`, { description: `${draft.items.length} item(s) · ₹${draft.total.toFixed(0)}` });
     }
     setDraftLoading(false);
@@ -272,9 +286,12 @@ function RestaurantPOS() {
   // ── Customer lookup ──
   async function handlePhoneLookup(phone: string) {
     setCustomerPhone(phone);
-    if (phone.length >= 10) {
+    const last10 = phone.replace(/\D/g, "").slice(-10);
+    if (last10.length === 10) {
       const sb = createClient();
-      const { data } = await sb.from("customers").select("*").eq("organization_id", orgId).eq("phone", phone).single();
+      // Match on the last 10 digits, so "+91 98765 43210" finds "9876543210"
+      const { data } = await sb.from("customers").select("*").eq("organization_id", orgId).ilike("phone", `%${last10}`)
+        .order("last_visit_at", { ascending: false }).limit(1).maybeSingle();
       if (data) {
         const row = data as Record<string, unknown>;
         setMatchedCustomer({
@@ -305,6 +322,7 @@ function RestaurantPOS() {
   async function openTab() {
     if (cart.length === 0) { toast.error("Add items first"); return; }
     if (!selectedTable || !selectedTableId) { toast.error("Select a table first"); return; }
+    if (await overMonthlyCap(cart.reduce((n, i) => n + i.quantity, 0))) return;
     // Guard: if the table is already occupied but we have no draft loaded (edge case), block creation
     const tableRow = tables.find(t => t.id === selectedTableId);
     if (tableRow?.status === "occupied" && !draftOrder) {
@@ -337,6 +355,7 @@ function RestaurantPOS() {
   async function addRound() {
     if (cart.length === 0) { toast.error("Add items to the new round first"); return; }
     if (!draftOrder) return;
+    if (await overMonthlyCap(cart.reduce((n, i) => n + i.quantity, 0))) return;
     setSubmitting(true);
     const { newSubtotal, newTax, newTotal, itemIds } = await addRoundToTab({
       orderId: draftOrder.id,
@@ -412,11 +431,14 @@ function RestaurantPOS() {
         visit_count: (matchedCustomer.visitCount ?? 0) + 1,
         last_visit_at: new Date().toISOString(),
       }).eq("id", matchedCustomer.id);
-    } else if (customerPhone && customerName) {
+    } else if (customerPhone.replace(/\D/g, "").length >= 10) {
+      // New guest: a phone is enough to start earning (QR guests often skip the name)
+      const phone10 = customerPhone.replace(/\D/g, "").slice(-10);
+      const name = customerName.trim() || `Guest ${phone10.slice(-4)}`;
       await sb.from("customers").insert({
-        organization_id: orgId, name: customerName, phone: customerPhone,
+        organization_id: orgId, name, phone: phone10,
         loyalty_points: pointsToEarn, total_spend: billTotal, visit_count: 1,
-        referral_code: `${customerName.split(" ")[0].toUpperCase()}${Math.floor(Math.random() * 9000) + 1000}`,
+        referral_code: `${name.split(" ")[0].toUpperCase().replace(/[^A-Z0-9]/g, "") || "GUEST"}${Math.floor(Math.random() * 9000) + 1000}`,
       });
     }
 
@@ -466,6 +488,7 @@ function RestaurantPOS() {
   /** Takeaway / Delivery — immediate charge (original flow) */
   async function handleImmediatePayment() {
     if (cart.length === 0) return;
+    if (await overMonthlyCap(cart.reduce((n, i) => n + i.quantity, 0))) return;
     setSubmitting(true);
     const sb = createClient();
     const orderNumber = `#${Date.now().toString().slice(-4)}`;

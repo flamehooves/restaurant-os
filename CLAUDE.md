@@ -37,11 +37,10 @@ A full-stack restaurant management SaaS built with Next.js 15 App Router and Sup
 ## Authentication & org setup
 - `src/middleware.ts` — protects all `/dashboard/*` routes; redirects anon to `/login`
 - `src/app/(auth)/login/page.tsx` — sign-in / sign-up with Supabase Auth
-- `src/contexts/org-context.tsx` — `OrgProvider` fetches the logged-in user's `staff` record; auto-runs `setupOrganization()` on first login
-- `src/lib/setup.ts` — `setupOrganization(userId, email)`:
-  1. Checks `invitations` table for this email first
-  2. If found → joins the existing org as invited staff (no new org created)
-  3. If not → creates org + outlet + staff (owner) on Tea Shop Free with 10 tea-shop items + loyalty config (before migration 016: 34 menu items + 10 tables)
+- `src/contexts/org-context.tsx` — `OrgProvider` fetches the logged-in user's `staff` record. No staff row → `joinInvitation()`; no invitation → shows `SetupChooser` (`src/components/onboarding/setup-chooser.tsx`: "What are you running?" Tea shop / Restaurant + optional business name)
+- `src/lib/setup.ts`:
+  1. `joinInvitation(userId, email)`: a pending invitation for this email → joins that org as invited staff, returns true
+  2. `createOrganization(userId, email, edition, name?)`: tea shop → Tea Shop Free with 10 tea-shop items (Tea station); restaurant → Restaurant Free with 24 starter dishes (4 per category) and tables T1-T6. Both get loyalty config. Before migration 016 a tea shop falls back to Restaurant Free
 
 ### OrgContext values
 ```ts
@@ -76,7 +75,7 @@ Sidebar (`src/components/layout/sidebar.tsx`) filters nav items based on `ROLE_A
 | `/kitchen` | `(dashboard)/kitchen/page.tsx` | Supabase Realtime |
 | `/tables` | `(dashboard)/tables/page.tsx` | Client state + QR generation |
 | `/menu` | `(dashboard)/menu/page.tsx` | Supabase (menu_items, menu_categories) |
-| `/order/[tableId]` | `(guest)/order/[tableId]/page.tsx` | Supabase (anon insert). `tableId` is the table's UUID (QR codes); a table number still works for old printed QRs but is ambiguous across restaurants |
+| `/order/[tableId]` | `(guest)/order/[tableId]/page.tsx` | Supabase RPCs (migrations 021, 022). `tableId` is the table's UUID (QR codes); a table number still works for old printed QRs but is ambiguous across restaurants |
 | `/order/review/[token]` | `(guest)/order/review/[token]/page.tsx` | Supabase RPC (anon) |
 | `/reviews` | `(dashboard)/reviews/page.tsx` | Supabase + Realtime |
 | `/settings` | `(dashboard)/settings/page.tsx` | Supabase (org, team, invites) |
@@ -187,8 +186,9 @@ Route `/display` (`(display)/display/page.tsx`, no sidebar, login required). Rea
   - **Tea Shop Free** (`tea_free`): ₹0, **250 items sold per calendar month** (a cup counts as one), 1 outlet, 2 logins, 15 menu items, 10 stock items. The tea counter shows a usage bar and blocks billing past the cap (fresh count each bill via `itemsSoldThisMonth`, `src/lib/usage.ts`; RPC `items_sold_this_month` from migration 021). Enforced in the browser only
   - **Tea Shop** (`tea_shop`, also any tea-shop org without `plan = 'tea_free'`): ₹250/mo + GST, unlimited sales, 1 outlet, 3 logins, 40 menu items, 25 stock items
   - **Restaurant** (`restaurant`): ₹400 per user per month + GST; user = active staff login (owner included) + pending invites. No other limits. Settings team invite shows the added cost
-  - **New accounts start on Tea Shop Free**: `setupOrganization` (`src/lib/setup.ts`) sets `business_type = 'tea_shop'`, `plan = 'tea_free'` and seeds 10 tea / coffee / snack items (Tea station) and loyalty settings, no tables. Without migration 016 it falls back to the old restaurant setup (34 dishes, 10 tables). Switching to Restaurant later does not add sample dishes or tables
-  - Settings → Organization → Plan (`business-type-card.tsx`) shows the three with a confirm dialog. There is no payment system yet: plan changes and cancellations are recorded, money is collected by hand
+  - **Restaurant Free** (`resto_free`): ₹0, 1 outlet, 2 logins, 30 menu items, 20 stock items, 6 tables, **500 items sold per month**. Cap checked in POS (open tab, add round, quick pay), Take Orders (send) and `place_qr_order` (QR); tables limit on the Tables page. Browser-side except QR
+  - **New owners choose** Tea shop or Restaurant on first sign-in (see Authentication & org setup); both start free. Switching edition later does not add sample dishes or tables
+  - Settings → Organization → Plan (`business-type-card.tsx`) shows the four with a confirm dialog. Cancel plan (Privacy & Data) is hidden on the free plans. There is no payment system yet: plan changes and cancellations are recorded, money is collected by hand
 - Limits enforced in: Settings team invite, Menu "add item", Stock "add item"
 - Tea-shop nav: Dashboard, Counter, Tea Master (station), TV Display, Order History, **Stock & Recipes**, Menu, Settings. Inventory/Recipes/Suppliers/Reports/Franchise/Staff/Customers/Reviews/Marketing/Tables/Kitchen hidden (`only` in `nav.ts`; `RoleGuard` redirects)
 - `/stock` (`(dashboard)/stock/page.tsx`): stock items (presets Milk, Tea powder, Coffee powder, Sugar, Dosa batter…; quick +/- buttons; low-stock warning) and per-menu-item recipes ("1 Masala Chai uses 120 ml milk + 4 g tea powder"), entered per serving or **by batch** ("10 litres milk + 200 g sugar makes 40 cups": per-cup amounts are worked out and saved; the batch size itself is not stored), "can make N", ingredient cost & margin. Uses the existing `ingredients` / `recipes` / `recipe_ingredients` tables
@@ -212,8 +212,16 @@ Run `supabase/migrations/020_privacy_compliance.sql`, then enable the **pg_cron*
 - Network floods: Vercel's built-in DDoS mitigation; most pages are static and served from its CDN. Extra rules (rate limits, Attack Challenge Mode, BotID) are set in the Vercel dashboard, not in code
 - Middleware skips the Supabase auth call on public routes (`isPublicPath`), so floods of the marketing, legal or QR pages cost no auth requests
 - Image optimizer only accepts images from our own Supabase host (from `NEXT_PUBLIC_SUPABASE_URL`) and Unsplash, with a short list of sizes
-- QR orders: `place_qr_order(table, items, name, phone, note)` (SECURITY DEFINER, anon) writes the order, items, kitchen ticket, table status and session in one go, takes prices from `menu_items`, and rate-limits 5 orders per table and 60 per outlet per 10 minutes. Migration 021 drops every anonymous insert/update policy; the QR page falls back to direct inserts only until 021 is run
+- QR orders: `place_qr_order(table, items, name, phone, note)` (SECURITY DEFINER, anon) writes the order, items, kitchen ticket, table status and session in one go, takes prices from `menu_items`, and rate-limits 5 orders per table and 60 per outlet per 10 minutes. Migration 021 drops every anonymous insert/update policy. Migration 022 replaces this function (tabs, tokens); the QR page needs 022
 - Anonymous reads left: menu, categories, tables, outlets (needed by the QR page). Sign-up abuse is limited by Supabase Auth rate limits; turn on CAPTCHA in Supabase Auth to stop bot sign-ups
+
+## QR ordering, live order status and loyalty (migration 022)
+Run `supabase/migrations/022_qr_tabs_loyalty.sql` after 021.
+- `place_qr_order` now adds the round to the table's open **draft** tab (same outlet + table number) or opens one, so the POS bills QR food like any tab and credits points. Phones are stored as the last 10 digits (`phone10()`); the tab keeps the first guest's name/phone. Free plans' monthly cap is enforced here. Returns a private `token`
+- `qr_order_tokens` (no anon access) links tokens to orders/tickets; purged after 30 days (pg_cron if enabled). Rate limits count tokens (5 per table, 60 per outlet, 10 min)
+- RPCs for anon: `qr_table_info(table)` (restaurant name/logo, outlet, loyalty rules), `qr_my_orders(tokens[])` (kitchen status, items with ready flags, round and tab totals, paid/open, points = floor(tab total) when a phone is on the tab, the customer's balance and tier), `qr_set_phone(token, phone, name)` (add a phone to an unpaid tab with none)
+- Points are awarded only by the POS at checkout (1 per ₹1, `finaliseBill`): loading a tab with a phone looks the guest up (last-10-digit match), and a phone without a name creates the customer as `Guest 1234`
+- Guest UI: `(guest)/order/[tableId]/page.tsx` with bottom tabs Menu | My orders | Rewards; components in `src/components/guest/` (`menu-view`, `cart-sheet`, `orders-view`, `rewards-view`). Tokens are kept in localStorage `restos.qr.orders` (`src/lib/guest-orders.ts`, `useGuestOrders` polls every 8 s while a tab is open and the page is visible); last name/phone in `restos.qr.guest`. Before 022 the page says table ordering is not switched on
 
 ## Franchise module
 Run `supabase/migrations/014_franchise.sql` first (the page shows a "run migration 014" state until then).

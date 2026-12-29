@@ -5,6 +5,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { getPlan, monthlyItemsMessage } from "@/lib/plans";
+import { itemsSoldThisMonth } from "@/lib/usage";
 import Image from "next/image";
 import { ArrowLeft, ChefHat, Loader2, Minus, Plus, Search, UtensilsCrossed, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,7 +30,7 @@ interface WItem { id: string; name: string; price: number; category: string; ava
 interface WLine extends NoteLine { name: string }
 
 export default function WaiterPage() {
-  const { orgId, outletId, staffId, staffName } = useOrg();
+  const { orgId, outletId, staffId, staffName, planId } = useOrg();
   const [view, setView] = useState<"tables" | "serve">("tables");
   const [tables, setTables] = useState<WTable[]>([]);
   const [menu, setMenu] = useState<WItem[]>([]);
@@ -104,6 +106,10 @@ export default function WaiterPage() {
 
   async function send() {
     if (!table || !cart.length) return;
+    if (getPlan(planId).limits?.monthlyItems != null) {
+      const msg = monthlyItemsMessage(planId, await itemsSoldThisMonth(outletId), cart.reduce((n, l) => n + l.quantity, 0));
+      if (msg) { toast.error("Monthly limit reached", { description: msg }); return; }
+    }
     setSending(true);
     const items = cart.map(l => ({ name: l.name, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total, notes: l.notes ?? null }));
     try {

@@ -1,8 +1,13 @@
 import { createClient } from "@/lib/supabase/client";
 
-export async function setupOrganization(userId: string, email: string) {
+import type { Edition } from "@/lib/plans";
+
+const nameFrom = (email: string) => email.split("@")[0].replace(/[^a-zA-Z0-9]/g, " ");
+
+/** A pending invitation for this email? Join that organization. Returns true if joined. */
+export async function joinInvitation(userId: string, email: string): Promise<boolean> {
   const supabase = createClient();
-  const displayName = email.split("@")[0].replace(/[^a-zA-Z0-9]/g, " ");
+  const displayName = nameFrom(email);
 
   // ── Check for a pending invitation first ──────────────────────────
   const { data: invitation } = await supabase
@@ -29,26 +34,36 @@ export async function setupOrganization(userId: string, email: string) {
       .from("invitations")
       .update({ accepted_at: new Date().toISOString() })
       .eq("id", invitation.id);
-    return;
+    return true;
   }
+  return false;
+}
 
-  // ── No invitation → create a brand-new organisation ───────────────
+/**
+ * New owner, after they pick what they run: a Tea Shop Free or Restaurant Free organization
+ * with a small starter menu that fits the free limits (src/lib/plans.ts).
+ */
+export async function createOrganization(userId: string, email: string, edition: Edition, businessName?: string) {
+  const supabase = createClient();
+  const displayName = nameFrom(email);
+  const tea = edition === "tea_shop";
+  const name = businessName?.trim().slice(0, 80) || (tea ? "My Tea Shop" : "My Restaurant");
 
   // 1. Organization
   const { data: org, error: orgErr } = await supabase
     .from("organizations")
-    .insert({ name: "Restos Restaurant", plan: "growth", currency: "INR", timezone: "Asia/Kolkata" })
+    .insert({ name, plan: tea ? "tea_free" : "resto_free", currency: "INR", timezone: "Asia/Kolkata" })
     .select()
     .single();
-  if (orgErr || !org) { console.error("org insert failed", orgErr); return; }
+  if (orgErr || !org) { console.error("org insert failed", orgErr); throw new Error(orgErr?.message ?? "Could not create your business"); }
 
   // 2. Outlet
   const { data: outlet, error: outErr } = await supabase
     .from("outlets")
-    .insert({ organization_id: org.id, name: "Restos — Connaught Place", city: "New Delhi", status: "active" })
+    .insert({ organization_id: org.id, name: tea ? "Main counter" : "Main", status: "active" })
     .select()
     .single();
-  if (outErr || !outlet) { console.error("outlet insert failed", outErr); return; }
+  if (outErr || !outlet) { console.error("outlet insert failed", outErr); throw new Error(outErr?.message ?? "Could not create your outlet"); }
 
   // 3. Staff (owner)
   await supabase.from("staff").insert({
@@ -60,16 +75,17 @@ export async function setupOrganization(userId: string, email: string) {
     email,
   });
 
-  // New accounts start on Tea Shop Free (src/lib/plans.ts). Needs migration 016 for
-  // business_type; without it the account gets the restaurant setup below, as before.
-  const { error: teaErr } = await supabase.from("organizations")
-    .update({ name: "My Tea Shop", business_type: "tea_shop", plan: "tea_free", station_done_action: "served" })
-    .eq("id", org.id);
-  if (!teaErr) {
-    await supabase.from("outlets").update({ name: "Main counter" }).eq("id", outlet.id);
-    await seedTeaShopMenu(supabase, org.id);
-    await seedLoyalty(supabase, org.id);
-    return;
+  // Tea shop: needs migration 016 for business_type; without it, Restaurant Free
+  if (tea) {
+    const { error: teaErr } = await supabase.from("organizations")
+      .update({ business_type: "tea_shop", station_done_action: "served" })
+      .eq("id", org.id);
+    if (!teaErr) {
+      await seedTeaShopMenu(supabase, org.id);
+      await seedLoyalty(supabase, org.id);
+      return;
+    }
+    await supabase.from("organizations").update({ plan: "resto_free" }).eq("id", org.id);
   }
 
   // 4. Menu categories
@@ -89,7 +105,7 @@ export async function setupOrganization(userId: string, email: string) {
     const [c1, c2, c3, c4, c5, c6] = cats;
 
     // 5. Menu items
-    await supabase.from("menu_items").insert([
+    await supabase.from("menu_items").insert(fourPerCategory([
       // Starters
       { organization_id: org.id, category_id: c1.id, item_code: 101, name: "Veg Samosa", description: "Crispy pastry stuffed with spiced potato and peas, served with mint chutney (2 pcs)", price: 80, image_url: "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&h=280&q=80", is_popular: true },
       { organization_id: org.id, category_id: c1.id, item_code: 102, name: "Paneer Tikka", description: "Tandoor-roasted cottage cheese cubes marinated in yoghurt and spices, served with green chutney", price: 280, image_url: "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=400&h=280&q=80", is_popular: true },
@@ -130,10 +146,10 @@ export async function setupOrganization(userId: string, email: string) {
       { organization_id: org.id, category_id: c6.id, item_code: 604, name: "Mango Lassi", description: "Fresh mango blended with thick yoghurt, chilled and slightly sweetened", price: 120, image_url: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=400&h=280&q=80" },
       { organization_id: org.id, category_id: c6.id, item_code: 605, name: "Mango Panna", description: "Traditional raw mango cooler with cumin, mint, and black salt", price: 110, image_url: "https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=400&h=280&q=80" },
       { organization_id: org.id, category_id: c6.id, item_code: 606, name: "Cold Coffee", description: "Strong cold brew blended with chilled milk and ice cream", price: 160, image_url: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=400&h=280&q=80" },
-    ]);
+    ]));
   }
 
-  // 6. Restaurant tables
+  // 6. Restaurant tables (6 = the Restaurant Free limit)
   await supabase.from("restaurant_tables").insert([
     { outlet_id: outlet.id, number: "T1", section: "Main", capacity: 2 },
     { outlet_id: outlet.id, number: "T2", section: "Main", capacity: 4 },
@@ -141,16 +157,18 @@ export async function setupOrganization(userId: string, email: string) {
     { outlet_id: outlet.id, number: "T4", section: "Main", capacity: 6 },
     { outlet_id: outlet.id, number: "T5", section: "Main", capacity: 2 },
     { outlet_id: outlet.id, number: "T6", section: "Main", capacity: 4 },
-    { outlet_id: outlet.id, number: "B1", section: "Family", capacity: 8 },
-    { outlet_id: outlet.id, number: "B2", section: "Family", capacity: 4 },
-    { outlet_id: outlet.id, number: "P1", section: "Terrace", capacity: 6 },
-    { outlet_id: outlet.id, number: "P2", section: "Terrace", capacity: 4 },
   ]);
 
   await seedLoyalty(supabase, org.id);
 }
 
 type Sb = ReturnType<typeof createClient>;
+
+/** The starter dishes, cut to 4 per category so they fit Restaurant Free (30 menu items) */
+function fourPerCategory<T extends { category_id: string }>(rows: T[]): T[] {
+  const seen: Record<string, number> = {};
+  return rows.filter(r => (seen[r.category_id] = (seen[r.category_id] ?? 0) + 1) <= 4);
+}
 
 /** A small starter menu that fits Tea Shop Free (15 menu items): tea and coffee go to the Tea station */
 async function seedTeaShopMenu(supabase: Sb, orgId: string) {

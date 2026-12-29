@@ -40,6 +40,7 @@ function RestaurantLead() {
       <p className="text-[3.4rem] sm:text-[5rem] font-semibold tracking-[-0.05em] leading-[0.92] text-balance">Everything in Restos</p>
       <p className="mt-3 text-[1.4rem] font-semibold tabular-nums">₹{resto.pricePerUser} per user a month <span className="text-[1rem] font-normal text-paper/60">+ GST</span></p>
       <p className="mt-1 text-[13px] text-paper/55">Each staff login counts, owner included. A team of 5 is ₹{(resto.pricePerUser ?? 0) * 5} a month. {BILLING.renewal}</p>
+      <p className="mt-1 text-[13px] text-paper/55">Or start on {PLANS.resto_free.name}: one outlet, {PLANS.resto_free.limits?.tables} tables, {PLANS.resto_free.limits?.staff} logins, up to {PLANS.resto_free.limits?.monthlyItems} items sold a month.</p>
       <p className="mt-6 text-[1.05rem] text-paper/75 max-w-[44ch]">{resto.name} edition. {resto.tagline}.</p>
       <ul className="mt-10 grid sm:grid-cols-2 gap-x-10 border-t border-paper/10">
         {[...resto.includes, ...(tea.excludes ?? [])].map(f => <li key={f} className={listItem}>{f}</li>)}
@@ -67,7 +68,7 @@ function RestaurantAside() {
   return (
     <>
       <p className="text-[2.2rem] sm:text-[2.8rem] font-semibold tracking-[-0.035em] leading-[1]">Everything in Restos</p>
-      <p className="mt-2 text-[13px] text-paper/55">₹{resto.pricePerUser} per user a month + GST, renews monthly</p>
+      <p className="mt-2 text-[13px] text-paper/55">₹{resto.pricePerUser} per user a month + GST, renews monthly. Or free for one outlet with {PLANS.resto_free.limits?.tables} tables.</p>
       <p className="mt-5 text-[1.02rem] text-paper/70 max-w-[40ch]">{resto.name} edition. {resto.tagline}.</p>
       <ul className="mt-10 border-t border-paper/10">
         {[...resto.includes, ...(tea.excludes ?? [])].map(f => <li key={f} className={listItem}>{f}</li>)}
