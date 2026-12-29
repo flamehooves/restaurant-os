@@ -46,6 +46,9 @@ export function OrdersView({ rounds, live, now, onBrowse, onChanged }: {
 
   const current = rounds.filter(r => !r.server || r.server.tab_status === "open");
   const past = rounds.filter(r => r.server && r.server.tab_status !== "open");
+  // One points box per bill, on its newest round (rounds are newest first)
+  const seen = new Set<string>();
+  const pointsOn = new Set(rounds.filter(r => r.server && !seen.has(r.server.tab_key) && seen.add(r.server.tab_key)).map(r => r.token));
 
   return (
     <div className="p-3 space-y-3">
@@ -53,14 +56,14 @@ export function OrdersView({ rounds, live, now, onBrowse, onChanged }: {
       {live === false && (
         <p className="rounded-2xl bg-amber-50 text-amber-900 text-[13px] p-3">Live kitchen updates are not switched on at this restaurant yet. Your server can tell you how your food is doing.</p>
       )}
-      {current.map(r => <RoundCard key={r.token ?? r.placedAt} r={r} now={now} onChanged={onChanged} />)}
+      {current.map(r => <RoundCard key={r.token ?? r.placedAt} r={r} now={now} showPoints={pointsOn.has(r.token)} onChanged={onChanged} />)}
       {past.length > 0 && <h2 className="px-1 pt-3 text-[15px] font-bold text-neutral-600">Earlier</h2>}
-      {past.map(r => <RoundCard key={r.token ?? r.placedAt} r={r} now={now} onChanged={onChanged} />)}
+      {past.map(r => <RoundCard key={r.token ?? r.placedAt} r={r} now={now} showPoints={pointsOn.has(r.token)} onChanged={onChanged} />)}
     </div>
   );
 }
 
-function RoundCard({ r, now, onChanged }: { r: GuestRound; now: number; onChanged: () => void }) {
+function RoundCard({ r, now, showPoints, onChanged }: { r: GuestRound; now: number; showPoints: boolean; onChanged: () => void }) {
   const s = r.server;
   const status = s?.kitchen_status ?? (s ? "new" : null);
   const stepIdx = status ? STEPS.findIndex(x => x.key === status) : -1;
@@ -123,7 +126,7 @@ function RoundCard({ r, now, onChanged }: { r: GuestRound; now: number; onChange
         <p className="mt-1 text-[12px] text-neutral-500">Table bill so far ₹{Math.round(s.tab_total)}. Pay your server when you are done.</p>
       )}
 
-      {s && !cancelled && <PointsLine r={r} onChanged={onChanged} />}
+      {s && !cancelled && showPoints && <PointsLine r={r} onChanged={onChanged} />}
     </article>
   );
 }
@@ -159,7 +162,7 @@ function PointsLine({ r, onChanged }: { r: GuestRound; onChanged: () => void }) 
   return (
     <div className="mt-3 rounded-xl bg-amber-50 p-3">
       <label htmlFor={`ph-${r.token}`} className="flex items-center gap-2 text-[13px] font-semibold text-amber-900">
-        <Gift className="size-4" aria-hidden />Earn {s.points} points on this bill
+        <Gift className="size-4" aria-hidden />Earn {Math.floor(s.tab_total)} points on this bill
       </label>
       <div className="mt-2 flex gap-2">
         <input id={`ph-${r.token}`} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)}
