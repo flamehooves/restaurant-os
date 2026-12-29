@@ -268,3 +268,10 @@ body {
 .legal-prose li + li { margin-top: 0.35rem; }
 .legal-prose a { text-decoration: underline; text-underline-offset: 3px; }
 .legal-prose strong { color: #17181a; font-weight: 600; }
+
+/* Token slip (src/components/pos/token-slip.tsx): hidden on screen, the only thing printed */
+#token-slip-root { display: none; }
+@media print {
+  body.printing-slip > *:not(#token-slip-root) { display: none !important; }
+  body.printing-slip #token-slip-root { display: block; }
+}

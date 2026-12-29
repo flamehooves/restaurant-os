@@ -8,7 +8,9 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   CHANNEL_LABEL, HANDOVER, type Channel, type QueueCounts, type QueueTicket, type Stage,
 } from "@/lib/service-queue";
-import { Bike, ChefHat, ClipboardList, Phone, QrCode, ShoppingBag, Undo2, UtensilsCrossed, X } from "lucide-react";
+import { Bike, ChefHat, ClipboardList, MessageCircle, Phone, QrCode, ShoppingBag, Undo2, UtensilsCrossed, X } from "lucide-react";
+import { useOrg } from "@/contexts/org-context";
+import { waReadyLink } from "@/lib/token-alerts";
 
 const CHANNEL_ICON: Record<Channel, React.ElementType> = { dine_in: UtensilsCrossed, takeaway: ShoppingBag, delivery: Bike };
 
@@ -65,6 +67,10 @@ function TicketCard({ t, now, onHandOver, onUndo }: {
   const waited = t.stage === "ready" ? mins(t.readyAt, now) : t.stage === "in_kitchen" ? mins(t.createdAt, now) : 0;
   const late = t.stage === "ready" && waited >= 10;
   const title = t.channel === "dine_in" ? t.tableName : (t.customerName || t.tableName);
+  const { orgName, tokenAlerts } = useOrg();
+  // Settings → Token alerts: tap to tell the customer on WhatsApp that it is ready
+  const waReady = t.stage === "ready" && tokenAlerts.whatsappTap
+    ? waReadyLink(t.customerPhone, orgName, t.orderNumber.replace(/^#/, "")) : null;
 
   return (
     <div className={cn(
@@ -106,7 +112,15 @@ function TicketCard({ t, now, onHandOver, onUndo }: {
         {t.items.map(i => `${i.quantity}× ${i.name}`).join(", ") || "—"}
       </p>
       {t.stage === "ready" && (
-        <Button size="sm" className="w-full h-8 text-xs" onClick={() => onHandOver(t)}>{h.action}</Button>
+        <div className="flex gap-1.5">
+          <Button size="sm" className="flex-1 h-8 text-xs" onClick={() => onHandOver(t)}>{h.action}</Button>
+          {waReady && (
+            <a href={waReady} target="_blank" rel="noopener noreferrer" aria-label={`Tell ${t.orderNumber} on WhatsApp that it is ready`}
+              className="h-8 px-2.5 rounded-md bg-emerald-600 text-white text-xs font-medium inline-flex items-center gap-1">
+              <MessageCircle className="size-3.5" aria-hidden />WhatsApp
+            </a>
+          )}
+        </div>
       )}
       {t.stage === "handed_over" && (
         <button onClick={() => onUndo(t)} className="text-[12px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1">

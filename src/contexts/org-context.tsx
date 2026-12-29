@@ -4,6 +4,7 @@ import { planIdFor, type PlanId } from "@/lib/plans";
 import { createContext, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { joinInvitation } from "@/lib/setup";
+import { readAlerts, type TokenAlerts } from "@/lib/token-alerts";
 import { SetupChooser } from "@/components/onboarding/setup-chooser";
 
 interface OrgData {
@@ -25,6 +26,8 @@ interface OrgData {
   stationDoneAction: "ready" | "served";
   /** Default prep station for 'station' staff (e.g. "Tea") */
   staffStation: string | null;
+  /** How customers get their token and the ready alert (migration 023) */
+  tokenAlerts: TokenAlerts;
 }
 
 const OrgContext = createContext<OrgData | null>(null);
@@ -92,6 +95,7 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
           planId: planIdFor(orgRow?.business_type === "tea_shop" ? "tea_shop" : "restaurant", orgRow?.plan as string | null),
           stationDoneAction: orgRow?.station_done_action === "served" || orgRow?.business_type === "tea_shop" ? "served" : "ready",
           staffStation: (staff.station as string | null) ?? null,
+          tokenAlerts: readAlerts(orgRow?.token_alerts),
         });
       }
       setLoading(false);

@@ -7,7 +7,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
-import { Minus, RotateCcw, Banknote, Smartphone, Loader2, ClipboardList, Flame } from "lucide-react";
+import { Minus, RotateCcw, Banknote, Smartphone, Loader2, ClipboardList, Flame, Printer, MessageCircle } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { TokenSlip, printTokenSlip, type SlipData } from "@/components/pos/token-slip";
+import { trackerUrl, waTokenLink } from "@/lib/token-alerts";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/contexts/org-context";
 import { createClient } from "@/lib/supabase/client";
@@ -28,7 +31,11 @@ interface TItem { id: string; name: string; price: number; station: string | nul
 interface Line extends NoteLine { item: TItem }
 
 export function TeaCounter() {
-  const { orgId, outletId, staffName, planId } = useOrg();
+  const { orgId, outletId, staffName, planId, orgName, tokenAlerts: alerts } = useOrg();
+  // Customer's phone for WhatsApp / automatic messages (Settings → Token alerts)
+  const wantPhone = alerts.askPhone || alerts.whatsappTap || alerts.auto.channel !== "off";
+  const [phone, setPhone] = useState("");
+  const [slip, setSlip] = useState<SlipData | null>(null);
   // Tea Shop Free: items sold this month, against the monthly cap
   const cap = getPlan(planId).limits?.monthlyItems ?? null;
   const [sold, setSold] = useState<number | null>(null);
@@ -37,7 +44,7 @@ export function TeaCounter() {
   const [cat, setCat] = useState("All");
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState<"cash" | "upi" | null>(null);
-  const [lastToken, setLastToken] = useState<{ token: number; summary: string } | null>(null);
+  const [lastToken, setLastToken] = useState<{ token: number; summary: string; link: string | null; phone: string | null } | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [noteFor, setNoteFor] = useState<string | null>(null); // line id
   const queue = useServiceQueue(outletId);
@@ -142,8 +149,24 @@ export function TeaCounter() {
         if (kiErr) await sb.from("kitchen_order_items").insert(rows.map(r => ({ ...r, station: undefined })));
       }
 
+      // A private link for this token (tracker page, slip QR, messages). Migration 023; skipped before it.
+      const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+      let link: string | null = null;
+      if (ko) {
+        const { data: tok } = await sb.rpc("issue_order_token", { p_kitchen_order_id: ko.id, p_phone: cleanPhone.length === 10 ? cleanPhone : null });
+        if (typeof tok === "string" && alerts.tracker) link = trackerUrl(tok, alerts);
+      }
       const summary = lines.map(l => `${l.quantity} ${l.item.name}${l.notes ? ` (${l.notes})` : ""}`).join(", ");
-      setLastToken({ token, summary });
+      setLastToken({ token, summary, link: needsPrep ? link : null, phone: cleanPhone.length === 10 ? cleanPhone : null });
+      if (alerts.print !== "off") {
+        setSlip({
+          shop: orgName, token, total: subtotal + tax, method: method === "upi" ? "UPI" : "cash", at: new Date(),
+          items: lines.map(l => ({ name: l.item.name, quantity: l.quantity, notes: l.notes })),
+          trackerUrl: needsPrep ? link : null,
+        });
+        if (alerts.print === "auto") printTokenSlip();
+      }
+      setPhone("");
       if (cap != null) setSold(s => (s ?? 0) + count);
       setLines([]);
       toast.success(`Token ${token} · ₹${Math.round(subtotal + tax)} ${method === "upi" ? "UPI" : "cash"}`, {
@@ -244,7 +267,30 @@ export function TeaCounter() {
               <p className="text-[12px] uppercase tracking-wider text-muted-foreground">Token</p>
               <p className="text-4xl font-black tabular-nums leading-none">{lastToken.token}</p>
             </div>
-            <p className="text-sm text-muted-foreground flex-1">{lastToken.summary}</p>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-muted-foreground">{lastToken.summary}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {alerts.print !== "off" && slip && (
+                  <button type="button" onClick={printTokenSlip} className="press-squash h-9 px-3 rounded-lg border text-sm font-medium inline-flex items-center gap-1.5">
+                    <Printer className="size-4" aria-hidden />Print token
+                  </button>
+                )}
+                {alerts.whatsappTap && lastToken.phone && (() => {
+                  const href = waTokenLink(lastToken.phone, orgName, lastToken.token, lastToken.link);
+                  return href && (
+                    <a href={href} target="_blank" rel="noopener noreferrer" className="press-squash h-9 px-3 rounded-lg bg-emerald-600 text-white text-sm font-medium inline-flex items-center gap-1.5">
+                      <MessageCircle className="size-4" aria-hidden />WhatsApp token
+                    </a>
+                  );
+                })()}
+              </div>
+            </div>
+            {lastToken.link && (
+              <div className="text-center shrink-0">
+                <div className="rounded-lg bg-white p-1.5 ring-1 ring-black/10"><QRCodeSVG value={lastToken.link} size={76} level="M" /></div>
+                <p className="mt-1 text-[11px] text-muted-foreground">Customer scans to track</p>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -272,6 +318,14 @@ export function TeaCounter() {
                 <NoteButton note={l.notes} onClick={() => setNoteFor(l.id)} className="text-xs max-w-[10rem]" />
               </span>
             ))}
+          </div>
+        )}
+        {wantPhone && count > 0 && (
+          <div>
+            <label htmlFor="tc-phone" className="sr-only">Customer phone (optional)</label>
+            <input id="tc-phone" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={e => setPhone(e.target.value)}
+              placeholder="Customer phone, for the token on WhatsApp (optional)"
+              className="w-full h-10 rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           </div>
         )}
         <div className="grid grid-cols-2 gap-2">
@@ -306,6 +360,8 @@ export function TeaCounter() {
             onSave={(note, justOne) => { setLines(prev => setNote(prev, line.id, note, justOne)); setNoteFor(null); }} />
         );
       })()}
+
+      <TokenSlip slip={slip} paper={alerts.paper} />
 
       <ServiceQueuePanel
         open={queueOpen}

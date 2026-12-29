@@ -14,7 +14,7 @@ import { loadDemoData, removeDemoData, hasDemoData } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import {
-  Building2, Store, Users, CreditCard, Printer, Bell,
+  Building2, Store, Users, CreditCard, Printer, Bell, BellRing,
   Plug, Star, Crown,
   Database, Mail, Phone, Globe, MapPin, FileText,
   UserPlus, X, RefreshCw, Trash2, UserCheck, UserX,
@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { ROLE_LABELS, ROLE_COLORS } from "@/hooks/use-role";
 import { BusinessTypeCard } from "@/components/settings/business-type-card";
 import { PrivacySection } from "@/components/settings/privacy-section";
+import { TokenAlertsSection } from "@/components/settings/token-alerts-section";
 import { getPlan, limitMessage, monthlyPrice } from "@/lib/plans";
 
 const SECTIONS = [
@@ -37,6 +38,7 @@ const SECTIONS = [
   { id: "outlets",       label: "Outlets",           icon: Store },
   { id: "taxes",         label: "Taxes & Fees",      icon: CreditCard },
   { id: "loyalty",       label: "Loyalty Program",   icon: Star },
+  { id: "alerts",        label: "Token alerts",      icon: BellRing },
   { id: "notifications", label: "Notifications",     icon: Bell },
   { id: "printing",      label: "Printing",          icon: Printer },
   { id: "integrations",  label: "Integrations",      icon: Plug },
@@ -781,6 +783,8 @@ export default function SettingsPage() {
           {activeSection === "demo" && <DemoDataSection />}
 
           {activeSection === "privacy" && <PrivacySection />}
+
+          {activeSection === "alerts" && <TokenAlertsSection />}
 
           {activeSection === "outlets" && (
             <div className="max-w-xl space-y-4">

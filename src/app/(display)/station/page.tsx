@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { waReadyLink } from "@/lib/token-alerts";
 import { useOrg } from "@/contexts/org-context";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -28,7 +29,7 @@ function writeStorage(key: string, value: string) {
  * aggregated by item, with big Done buttons. Mobile-first, live via realtime + polling.
  */
 export default function StationPage() {
-  const { orgId, outletId, role, staffStation, stationDoneAction } = useOrg();
+  const { orgId, outletId, role, staffStation, stationDoneAction, orgName, tokenAlerts } = useOrg();
   const supabase = useMemo(() => createClient(), []);
   const doneAction = stationDoneAction;
 
@@ -234,13 +235,28 @@ export default function StationPage() {
         action: { label: "Undo", onClick: () => { undo(receipt); } },
         duration: 6000,
       });
+      // Settings → Token alerts: offer a one-tap WhatsApp "ready" to customers who left a phone
+      if (tokenAlerts.whatsappTap && receipt.completed.length) {
+        const { data: rows } = await supabase.from("kitchen_orders")
+          .select("id, order_number, token_number, customer_phone")
+          .in("id", receipt.completed.map(c => c.id)).not("customer_phone", "is", null);
+        for (const r of (rows ?? []) as { id: string; order_number: string | null; token_number: number | null; customer_phone: string }[]) {
+          const no = r.token_number ?? (r.order_number ?? "").replace(/^#/, "");
+          const href = waReadyLink(r.customer_phone, orgName, no);
+          if (href) toast(`Token ${no} is done`, {
+            description: "Tell the customer on WhatsApp",
+            action: { label: "WhatsApp", onClick: () => { window.open(href, "_blank", "noopener"); } },
+            duration: 12000,
+          });
+        }
+      }
     } catch (e) {
       toast.error("Couldn't save — " + (e instanceof Error ? e.message : "please retry"));
     } finally {
       busyRef.current--;
       scheduleRefetch(0);
     }
-  }, [supabase, doneAction, doneWord, undo, scheduleRefetch]);
+  }, [supabase, doneAction, doneWord, undo, scheduleRefetch, orgName, tokenAlerts.whatsappTap]);
 
   const onDone = useCallback((group: ItemGroup, n: number) => {
     runDone(planDone(group.lines, n), group.name);
