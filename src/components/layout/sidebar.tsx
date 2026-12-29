@@ -45,7 +45,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
       <div className="h-14 flex items-center px-4 border-b border-sidebar-border gap-2.5">
         {orgLogo ? (
           <div className="size-8 rounded-lg overflow-hidden shrink-0 border border-border">
-            <Image src={orgLogo} alt={orgName} width={32} height={32} className="object-cover w-full h-full" unoptimized />
+            <Image src={orgLogo} alt="" width={32} height={32} className="object-cover w-full h-full" unoptimized />
           </div>
         ) : (
           <div className="size-8 rounded-lg bg-foreground flex items-center justify-center shrink-0">
@@ -62,6 +62,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
       <div className="px-3 py-2 border-b border-sidebar-border">
         <button
           onClick={() => setOutletOpen(!outletOpen)}
+          aria-expanded={outlets.length > 1 ? outletOpen : undefined}
           className="w-full flex items-center justify-between rounded-md px-2.5 py-2 text-sm hover:bg-sidebar-accent transition-colors group"
         >
           <div className="flex items-center gap-2 min-w-0">

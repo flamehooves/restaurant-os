@@ -249,8 +249,8 @@ function CampaignPanel({ onClose, onSaved, editing }: PanelProps) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b shrink-0">
           <h3 className="text-sm font-semibold">{editing ? "Edit Campaign" : "New Campaign"}</h3>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <X className="size-4" />
+          <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground">
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -314,8 +314,9 @@ function CampaignPanel({ onClose, onSaved, editing }: PanelProps) {
                   className="h-9 px-2.5 shrink-0"
                   onClick={() => setF("promo_code", genCode())}
                   title="Auto-generate"
+                  aria-label="Generate promo code"
                 >
-                  <Zap className="size-3.5" />
+                  <Zap className="size-3.5" aria-hidden="true" />
                 </Button>
               </div>
             </div>
@@ -330,6 +331,7 @@ function CampaignPanel({ onClose, onSaved, editing }: PanelProps) {
                   <button
                     key={d}
                     onClick={() => toggleDay(i)}
+                    aria-pressed={(form.days_of_week ?? []).includes(i)}
                     className={cn(
                       "size-9 rounded-lg text-xs font-medium border transition-colors",
                       (form.days_of_week ?? []).includes(i)
@@ -758,8 +760,8 @@ function CampaignRow({
         ) : c.promo_code ? (
           <div className="flex items-center gap-1.5">
             <span className="font-mono text-xs font-semibold">{c.promo_code}</span>
-            <button onClick={copyCode} className="text-muted-foreground hover:text-foreground transition-colors">
-              <Copy className="size-3" />
+            <button onClick={copyCode} aria-label={`Copy promo code ${c.promo_code}`} className="text-muted-foreground hover:text-foreground transition-colors">
+              <Copy className="size-3" aria-hidden="true" />
             </button>
           </div>
         ) : (
@@ -798,6 +800,7 @@ function CampaignRow({
             <button
               onClick={() => onToggle(c)}
               title={isActive ? "Pause" : "Activate"}
+              aria-label={`${isActive ? "Pause" : "Activate"} ${c.name}`}
               className={cn(
                 "transition-colors",
                 isActive
@@ -806,8 +809,8 @@ function CampaignRow({
               )}
             >
               {isActive
-                ? <ToggleRight className="size-4" />
-                : <ToggleLeft className="size-4" />}
+                ? <ToggleRight className="size-4" aria-hidden="true" />
+                : <ToggleLeft className="size-4" aria-hidden="true" />}
             </button>
           )}
 
@@ -815,18 +818,20 @@ function CampaignRow({
           <button
             onClick={() => onEdit(c)}
             title="Edit"
+            aria-label={`Edit ${c.name}`}
             className="text-muted-foreground hover:text-foreground transition-colors"
           >
-            <Pencil className="size-3.5" />
+            <Pencil className="size-3.5" aria-hidden="true" />
           </button>
 
           {/* Delete */}
           <button
             onClick={() => onDelete(c)}
             title="Delete"
+            aria-label={`Delete ${c.name}`}
             className="text-muted-foreground hover:text-destructive transition-colors"
           >
-            <Trash2 className="size-3.5" />
+            <Trash2 className="size-3.5" aria-hidden="true" />
           </button>
         </div>
       </td>

@@ -32,6 +32,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublic =
     pathname === "/" || pathname === "/tea-shop" || pathname === "/restaurant" || // marketing site
+    ["/privacy", "/terms", "/refunds", "/cookies", "/subprocessors", "/licenses", "/robots.txt"].some(p => pathname === p || pathname.startsWith(p + "/")) || // legal pages
     pathname.startsWith("/login") ||
     pathname.startsWith("/order") ||
     pathname.startsWith("/_next") ||

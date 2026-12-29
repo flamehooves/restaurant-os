@@ -141,7 +141,7 @@ export function OnboardingChecklist({ ctx, franchisee }: { ctx: FranchiseCtx; fr
                           className={cn("h-7 text-[12px] bg-transparent border rounded px-1.5 outline-none focus:ring-1 focus:ring-ring",
                             late && "text-red-600 dark:text-red-400 border-red-300 dark:border-red-800")} />
                         <select value={t.status} aria-label="Status" onChange={e => patch(t, { status: e.target.value as TaskStatus })}
-                          className={cn("h-7 text-[12px] rounded px-1.5 border outline-none",
+                          className={cn("h-7 text-[12px] rounded px-1.5 border outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             t.status === "blocked" ? "bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                               : t.status === "in_progress" ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" : "bg-transparent")}>
                           {STATUS_OPTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}

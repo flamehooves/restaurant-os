@@ -44,7 +44,9 @@ const UNSPLASH_KEY = process.env.NEXT_PUBLIC_UNSPLASH_ACCESS_KEY ?? "";
 
 type ImageTab = "upload" | "unsplash" | "url";
 
-interface UnsplashPhoto { id: string; thumb: string; small: string; alt: string; }
+/** Unsplash API guidelines: hotlink the image, credit the photographer, ping download_location when used */
+interface UnsplashPhoto { id: string; thumb: string; small: string; alt: string; author: string; authorUrl: string; downloadLocation: string; }
+const UTM = "utm_source=restos&utm_medium=referral";
 
 function ImagePicker({
   orgId,
@@ -102,6 +104,9 @@ function ImagePicker({
         thumb: (p.urls as Record<string, string>).thumb,
         small: (p.urls as Record<string, string>).small,
         alt: (p.alt_description as string) ?? "",
+        author: ((p.user as Record<string, unknown>)?.name as string) ?? "Unknown",
+        authorUrl: `${((p.user as Record<string, Record<string, string>>)?.links?.html) ?? "https://unsplash.com"}?${UTM}`,
+        downloadLocation: ((p.links as Record<string, string>)?.download_location) ?? "",
       })));
     } catch {
       toast.error("Unsplash search failed");
@@ -116,12 +121,13 @@ function ImagePicker({
       {/* Preview */}
       {value && (
         <div className="relative h-28 rounded-lg overflow-hidden border group">
-          <Image src={value} alt="preview" fill className="object-cover" unoptimized />
+          <Image src={value} alt="Selected item photo" fill className="object-cover" unoptimized />
           <button
             onClick={() => onChange("")}
-            className="absolute top-1 right-1 size-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+            aria-label="Remove photo"
+            className="absolute top-1 right-1 size-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
           >
-            <X className="size-3" />
+            <X className="size-3" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -133,7 +139,7 @@ function ImagePicker({
           { key: "unsplash", icon: ImageIcon, label: "Unsplash" },
           { key: "url",      icon: Link2,     label: "URL" },
         ] as const).map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
+          <button key={t.key} onClick={() => setTab(t.key)} aria-pressed={tab === t.key}
             className={cn("flex-1 flex items-center justify-center gap-1 py-1 rounded-md text-[13px] font-medium transition-colors",
               tab === t.key ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
             )}>
@@ -168,8 +174,8 @@ function ImagePicker({
               placeholder="Search food photos…"
               className="h-7 text-xs flex-1"
             />
-            <Button size="sm" className="h-7 text-xs px-3" onClick={searchUnsplash} disabled={searching}>
-              {searching ? <Loader2 className="size-3 animate-spin" /> : <Search className="size-3" />}
+            <Button size="sm" className="h-7 text-xs px-3" onClick={searchUnsplash} disabled={searching} aria-label="Search Unsplash">
+              {searching ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : <Search className="size-3" aria-hidden="true" />}
             </Button>
           </div>
           {unsplashResults.length > 0 ? (
@@ -177,14 +183,26 @@ function ImagePicker({
               {unsplashResults.map(photo => (
                 <button
                   key={photo.id}
-                  onClick={() => onChange(photo.small)}
+                  onClick={() => {
+                    onChange(photo.small);
+                    // Required by the Unsplash API guidelines when a photo is used
+                    if (photo.downloadLocation) void fetch(`${photo.downloadLocation}&client_id=${UNSPLASH_KEY}`).catch(() => {});
+                  }}
+                  aria-label={`Use photo by ${photo.author}${photo.alt ? `: ${photo.alt}` : ""}`}
+                  title={`Photo by ${photo.author} on Unsplash`}
+                  aria-pressed={value === photo.small}
                   className={cn("relative aspect-square rounded-md overflow-hidden hover:opacity-80 transition-opacity border",
                     value === photo.small && "ring-2 ring-foreground"
                   )}
                 >
-                  <Image src={photo.thumb} alt={photo.alt} fill className="object-cover" />
+                  <Image src={photo.thumb} alt="" fill className="object-cover" unoptimized />
                 </button>
               ))}
+              <p className="col-span-3 text-[11px] text-muted-foreground leading-snug">
+                Photos by {unsplashResults.slice(0, 3).map((ph, i) => (
+                  <span key={ph.id}>{i > 0 && ", "}<a href={ph.authorUrl} target="_blank" rel="noreferrer" className="underline">{ph.author}</a></span>
+                ))}{unsplashResults.length > 3 ? " and others" : ""} on <a href={`https://unsplash.com/?${UTM}`} target="_blank" rel="noreferrer" className="underline">Unsplash</a>. Hover a photo to see its photographer.
+              </p>
             </div>
           ) : (
             <p className="text-[13px] text-muted-foreground text-center py-3">
@@ -344,8 +362,8 @@ export default function MenuPage() {
                   placeholder="Category name"
                   className="h-7 text-xs flex-1"
                 />
-                <button onClick={addCategory} className="p-1 text-emerald-600 hover:text-emerald-700"><Check className="size-3.5" /></button>
-                <button onClick={() => setShowAddCat(false)} className="p-1 text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>
+                <button onClick={addCategory} aria-label="Save category" className="p-1 text-emerald-600 hover:text-emerald-700"><Check className="size-3.5" aria-hidden="true" /></button>
+                <button onClick={() => setShowAddCat(false)} aria-label="Cancel adding category" className="p-1 text-muted-foreground hover:text-foreground"><X className="size-3.5" aria-hidden="true" /></button>
               </div>
             ) : (
               <Button size="sm" variant="outline" className="w-full h-8 gap-1.5 text-xs" onClick={() => setShowAddCat(true)}>
@@ -356,6 +374,7 @@ export default function MenuPage() {
           <nav className="p-2 space-y-0.5">
             <button
               onClick={() => setActiveCat("all")}
+              aria-pressed={activeCat === "all"}
               className={cn("w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition-colors",
                 activeCat === "all" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted")}
             >
@@ -366,6 +385,7 @@ export default function MenuPage() {
               <button
                 key={cat.id}
                 onClick={() => setActiveCat(cat.id)}
+                aria-pressed={activeCat === cat.id}
                 className={cn("w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition-colors",
                   activeCat === cat.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted")}
               >
@@ -437,7 +457,7 @@ export default function MenuPage() {
                                 <div className="flex items-center gap-3">
                                   {item.image_url ? (
                                     <div className="size-9 rounded-md overflow-hidden shrink-0">
-                                      <Image src={item.image_url} alt={item.name} width={36} height={36} className="object-cover w-full h-full" unoptimized />
+                                      <Image src={item.image_url} alt="" width={36} height={36} className="object-cover w-full h-full" unoptimized />
                                     </div>
                                   ) : (
                                     <div className="size-9 rounded-md bg-muted flex items-center justify-center text-lg shrink-0">🍽️</div>
@@ -460,15 +480,15 @@ export default function MenuPage() {
                                 ₹{Number(item.price).toFixed(2)}
                               </td>
                               <td className="px-4 py-3 text-right">
-                                <Switch checked={item.is_available} onCheckedChange={() => handleToggle(item.id, item.is_available)} className="scale-75" />
+                                <Switch checked={item.is_available} onCheckedChange={() => handleToggle(item.id, item.is_available)} aria-label={`${item.name} available`} className="scale-75" />
                               </td>
                               <td className="px-3 py-3">
                                 <div className="flex items-center gap-1 justify-end">
-                                  <button onClick={() => openEdit(item)} className="p-1 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
-                                    <Pencil className="size-3.5" />
+                                  <button onClick={() => openEdit(item)} aria-label={`Edit ${item.name}`} className="p-1 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                                    <Pencil className="size-3.5" aria-hidden="true" />
                                   </button>
-                                  <button onClick={() => handleDelete(item)} className="p-1 rounded hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive">
-                                    <Trash2 className="size-3.5" />
+                                  <button onClick={() => handleDelete(item)} aria-label={`Delete ${item.name}`} className="p-1 rounded hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive">
+                                    <Trash2 className="size-3.5" aria-hidden="true" />
                                   </button>
                                 </div>
                               </td>
@@ -491,8 +511,8 @@ export default function MenuPage() {
             <div className="fixed right-0 top-0 h-full w-80 z-50 bg-background border-l flex flex-col shadow-xl">
               <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
                 <h3 className="text-sm font-semibold">{editing ? "Edit Item" : "New Menu Item"}</h3>
-                <button onClick={() => setShowPanel(false)} className="text-muted-foreground hover:text-foreground">
-                  <X className="size-4" />
+                <button onClick={() => setShowPanel(false)} aria-label="Close" className="text-muted-foreground hover:text-foreground">
+                  <X className="size-4" aria-hidden="true" />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">

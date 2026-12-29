@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 import Image from "next/image";
 import {
   Building2, Store, Users, CreditCard, Printer, Bell,
-  Plug, Check, Star, Crown,
+  Plug, Star, Crown,
   Database, Mail, Phone, Globe, MapPin, FileText,
   UserPlus, X, RefreshCw, Trash2, UserCheck, UserX,
-  Upload, ImageIcon,
+  Upload, ImageIcon, ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ROLE_LABELS, ROLE_COLORS } from "@/hooks/use-role";
 import { BusinessTypeCard } from "@/components/settings/business-type-card";
+import { PrivacySection } from "@/components/settings/privacy-section";
 import { limitMessage } from "@/lib/plans";
 
 const SECTIONS = [
@@ -39,6 +40,7 @@ const SECTIONS = [
   { id: "notifications", label: "Notifications",     icon: Bell },
   { id: "printing",      label: "Printing",          icon: Printer },
   { id: "integrations",  label: "Integrations",      icon: Plug },
+  { id: "privacy",       label: "Privacy & Data",    icon: ShieldCheck },
   { id: "demo",          label: "Demo Data",         icon: Database },
 ];
 
@@ -114,7 +116,7 @@ function OrgSection() {
       await updateOrganization(orgId, { logo_url: publicUrl });
       toast.success("Logo uploaded successfully");
     } catch {
-      toast.error("Failed to upload logo — make sure a 'logos' storage bucket exists in Supabase");
+      toast.error("Failed to upload logo. Make sure a 'logos' storage bucket exists in Supabase");
     }
     setLogoUploading(false);
   }
@@ -327,7 +329,7 @@ function TeamSection() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium truncate">{member.name} {isMe && <span className="text-muted-foreground">(you)</span>}</p>
-                  <p className="text-[12px] text-muted-foreground truncate">{member.email ?? "—"}</p>
+                  <p className="text-[12px] text-muted-foreground truncate">{member.email ?? "No email"}</p>
                 </div>
                 {isOwner && !isMe ? (
                   <select
@@ -392,7 +394,7 @@ function TeamSection() {
               </select>
             </div>
             <p className="text-[12px] text-muted-foreground">
-              The invited person signs up at <span className="font-mono">/login</span> with this email — they'll automatically join your organisation.
+              The invited person signs up at <span className="font-mono">/login</span> with this email and joins your organisation automatically.
             </p>
             <Button size="sm" className="h-8 gap-1.5" onClick={invite} disabled={inviting || !inviteEmail.trim()}>
               <Mail className="size-3" />
@@ -738,7 +740,6 @@ export default function SettingsPage() {
     Object.fromEntries(NOTIFICATIONS_CONFIG.map(n => [n.id, n.defaultOn]))
   );
 
-  function handleSave() { toast.success("Settings saved successfully"); }
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -778,10 +779,12 @@ export default function SettingsPage() {
 
           {activeSection === "demo" && <DemoDataSection />}
 
+          {activeSection === "privacy" && <PrivacySection />}
+
           {activeSection === "outlets" && (
             <div className="max-w-xl space-y-4">
               <h2 className="text-sm font-semibold">Outlet Configuration</h2>
-              <p className="text-xs text-muted-foreground">Outlet management is wired to Supabase — multiple outlets can be added from here in a future update.</p>
+              <p className="text-xs text-muted-foreground">Adding more outlets from here is coming in a future update.</p>
               <div className="border rounded-xl p-4 bg-card">
                 <p className="text-xs font-medium">Your current outlet is configured during initial setup.</p>
                 <p className="text-[12px] text-muted-foreground mt-1">Contact support to add or rename outlets.</p>
@@ -792,6 +795,7 @@ export default function SettingsPage() {
           {activeSection === "taxes" && (
             <div className="max-w-lg space-y-6">
               <h2 className="text-sm font-semibold">Taxes & Fees</h2>
+              <p className="text-xs text-muted-foreground">Coming soon. These are not saved yet; bills use the GST rate built into the POS.</p>
               <div className="border rounded-xl p-4 bg-card space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
@@ -816,13 +820,14 @@ export default function SettingsPage() {
                   </div>
                 </div>
               </div>
-              <Button onClick={handleSave} size="sm" className="h-8">Save Changes</Button>
+              <Button size="sm" className="h-8" disabled>Save Changes</Button>
             </div>
           )}
 
           {activeSection === "notifications" && (
             <div className="max-w-lg space-y-4">
               <h2 className="text-sm font-semibold">Notification Preferences</h2>
+              <p className="text-xs text-muted-foreground">Coming soon. Restos does not send notifications yet, so these switches are not saved.</p>
               <div className="border rounded-xl bg-card divide-y overflow-hidden">
                 {NOTIFICATIONS_CONFIG.map(n => (
                   <div key={n.id} className="flex items-center justify-between px-4 py-3.5">
@@ -838,7 +843,7 @@ export default function SettingsPage() {
                   </div>
                 ))}
               </div>
-              <Button onClick={handleSave} size="sm" className="h-8">Save Preferences</Button>
+              <Button size="sm" className="h-8" disabled>Save Preferences</Button>
             </div>
           )}
 
@@ -859,28 +864,10 @@ export default function SettingsPage() {
           {activeSection === "integrations" && (
             <div className="max-w-lg space-y-4">
               <h2 className="text-sm font-semibold">Integrations</h2>
-              <p className="text-xs text-muted-foreground">Connect external services to extend Restos OS.</p>
-              {[
-                { name: "Stripe",     desc: "Payment processing and invoicing",              status: "connected" },
-                { name: "Twilio",     desc: "SMS alerts and staff notifications",             status: "available" },
-                { name: "QuickBooks", desc: "Accounting and financial reporting sync",        status: "available" },
-                { name: "Uber Eats",  desc: "Sync delivery orders directly to POS",          status: "available" },
-                { name: "DoorDash",   desc: "Delivery platform integration",                 status: "available" },
-              ].map(integration => (
-                <div key={integration.name} className="border rounded-xl p-4 bg-card flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">{integration.name}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{integration.desc}</p>
-                  </div>
-                  {integration.status === "connected" ? (
-                    <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-                      <Check className="size-3.5" /> Connected
-                    </div>
-                  ) : (
-                    <Button variant="outline" size="sm" className="h-7 text-xs">Connect</Button>
-                  )}
-                </div>
-              ))}
+              <p className="text-xs text-muted-foreground">No outside services are connected. Payments, SMS, accounting and delivery apps are not supported yet.</p>
+              <div className="border rounded-xl p-4 bg-card text-xs text-muted-foreground">
+                Restos runs on Supabase (database and sign-in) and Vercel (hosting). See the <a href="/subprocessors" target="_blank" className="underline">subprocessor list</a>.
+              </div>
             </div>
           )}
         </div>

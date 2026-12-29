@@ -32,7 +32,12 @@ export function AuditList({ ctx, audits, onOpen }: { ctx: FranchiseCtx; audits: 
         </thead>
         <tbody className="divide-y">
           {audits.map(a => (
-            <tr key={a.id} className="hover:bg-muted/30 cursor-pointer align-top" onClick={() => onOpen(a)}>
+            <tr key={a.id} className="hover:bg-muted/30 cursor-pointer align-top focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => onOpen(a)}
+              tabIndex={0}
+              onKeyDown={e => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") { if (e.key === " ") e.preventDefault(); onOpen(a); }
+              }}>
               <td className="px-3 py-2">
                 <p className="font-medium">{fmtDate(a.audit_date)}</p>
                 <p className="text-[11px] text-muted-foreground">{a.auditor ?? "—"} · {a.audit_type.replace("_", "-")}</p>

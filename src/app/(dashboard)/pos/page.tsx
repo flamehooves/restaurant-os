@@ -67,7 +67,7 @@ function ItemCard({ item, count, onAdd }: {
     >
       <div className="relative h-28 bg-muted/40 border-b overflow-hidden">
         {item.imageUrl ? (
-          <Image src={item.imageUrl} alt={item.name} fill
+          <Image src={item.imageUrl} alt="" fill
             className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="(max-width:768px) 50vw,25vw" unoptimized />
         ) : (
           <div className="h-full flex flex-col items-center justify-center">
@@ -904,21 +904,21 @@ function RestaurantPOS() {
                     <NoteButton note={item.notes} onClick={() => setNoteFor(item.id)} className="mt-1" />
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <button onClick={() => updateQty(item.id, -1)}
+                    <button onClick={() => updateQty(item.id, -1)} aria-label={`Decrease ${item.name} quantity`}
                       className="size-6 rounded border flex items-center justify-center hover:bg-background transition-colors">
-                      <Minus className="size-3" />
+                      <Minus className="size-3" aria-hidden="true" />
                     </button>
                     <span className="text-xs font-semibold w-5 text-center tabular-nums">{item.quantity}</span>
-                    <button onClick={() => updateQty(item.id, 1)}
+                    <button onClick={() => updateQty(item.id, 1)} aria-label={`Increase ${item.name} quantity`}
                       className="size-6 rounded border flex items-center justify-center hover:bg-background transition-colors">
-                      <Plus className="size-3" />
+                      <Plus className="size-3" aria-hidden="true" />
                     </button>
                   </div>
                   <div className="w-14 text-right">
                     <p className="text-xs font-semibold tabular-nums">₹{item.total.toFixed(0)}</p>
-                    <button onClick={() => removeFromCart(item.id)}
+                    <button onClick={() => removeFromCart(item.id)} aria-label={`Remove ${item.name} from cart`}
                       className="text-muted-foreground hover:text-red-500 transition-colors">
-                      <Trash2 className="size-3 mt-0.5" />
+                      <Trash2 className="size-3 mt-0.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -1034,7 +1034,7 @@ function RestaurantPOS() {
                     <span className="text-[12px] text-emerald-700 dark:text-emerald-400 flex-1 font-medium truncate">
                       {appliedCampaign.name} — {appliedCampaign.discount_type === "percentage" ? `${appliedCampaign.discount_value}% off` : `₹${appliedCampaign.discount_value} off`}
                     </span>
-                    <button onClick={removeCoupon} className="text-emerald-600 hover:text-emerald-800"><X className="size-3" /></button>
+                    <button onClick={removeCoupon} aria-label="Remove promo code" className="text-emerald-600 hover:text-emerald-800"><X className="size-3" aria-hidden="true" /></button>
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -1170,7 +1170,7 @@ function RestaurantPOS() {
                       <span className="text-[12px] text-emerald-700 dark:text-emerald-400 flex-1 font-medium truncate">
                         {appliedCampaign.name} — {appliedCampaign.discount_type === "percentage" ? `${appliedCampaign.discount_value}% off` : `₹${appliedCampaign.discount_value} off`}
                       </span>
-                      <button onClick={removeCoupon} className="text-emerald-600 hover:text-emerald-800"><X className="size-3" /></button>
+                      <button onClick={removeCoupon} aria-label="Remove promo code" className="text-emerald-600 hover:text-emerald-800"><X className="size-3" aria-hidden="true" /></button>
                     </div>
                   ) : (
                     <div className="space-y-1">
@@ -1214,7 +1214,7 @@ function RestaurantPOS() {
               <p className="text-xs font-medium mb-2">Payment Method</p>
               <div className="grid grid-cols-2 gap-2">
                 {PAYMENT_METHODS.map(pm => (
-                  <button key={pm} onClick={() => setPaymentMethod(pm)}
+                  <button key={pm} onClick={() => setPaymentMethod(pm)} aria-pressed={paymentMethod === pm}
                     className={cn("py-2 px-3 rounded-lg border text-sm font-medium transition-colors",
                       paymentMethod === pm ? "bg-foreground text-background border-foreground" : "hover:bg-muted")}>
                     {pm}

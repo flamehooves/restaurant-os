@@ -50,6 +50,7 @@ function Window({ title, tabs, active, children }: { title: string; tabs?: strin
       </div>
       <div className="h-14 px-5 flex items-center gap-3 border-b border-charcoal/[0.07]">
         <p className="font-semibold text-[15px] tracking-[-0.01em]">{title}</p>
+        <span className="text-[11px] text-charcoal/45">Sample data</span>
         {tabs && (
           <div className="ml-auto hidden sm:flex rounded-full bg-charcoal/[0.05] p-1 text-[12.5px]">
             {tabs.map(t => <span key={t} className={`px-3 py-1 rounded-full ${t === active ? "bg-white shadow-sm font-medium" : "text-charcoal/55"}`}>{t}</span>)}
@@ -73,7 +74,7 @@ function StockScreen({ items }: { items: Ing[] }) {
         {items.map(i => (
           <div key={i.name} className={`rounded-2xl border bg-white p-4 ${i.low ? "border-red-300" : "border-charcoal/10"}`}>
             <div className="flex items-start gap-3">
-              <Image src={i.photo} alt={i.name} width={56} height={56} className="size-14 rounded-xl object-cover shrink-0" />
+              <Image src={i.photo} alt="" width={56} height={56} className="size-14 rounded-xl object-cover shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-[14.5px] truncate">{i.name}</p>
                 <p className={`text-[1.6rem] font-bold tabular-nums leading-tight ${i.low ? "text-red-600" : ""}`}>
@@ -107,7 +108,7 @@ function RecipesScreen({ dishes, edition }: { dishes: Dish[]; edition: Edition }
           const low = d.make < 10;
           return (
             <div key={d.name} className="rounded-2xl border border-charcoal/10 bg-white p-3 sm:p-4 flex items-center gap-3 sm:gap-4">
-              {d.photo && <Image src={d.photo} alt={d.name} width={64} height={64} className="size-12 sm:size-16 rounded-xl object-cover shrink-0" />}
+              {d.photo && <Image src={d.photo} alt="" width={64} height={64} className="size-12 sm:size-16 rounded-xl object-cover shrink-0" />}
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-[14.5px]">{d.name}</p>
                 <p className="text-[12.5px] text-charcoal/55 truncate">1 uses {d.uses}</p>
@@ -214,7 +215,7 @@ function PhotoStrip({ items }: { items: { photo: string; label: string; low?: bo
     <div className="grid grid-cols-3 gap-2.5">
       {items.map(i => (
         <figure key={i.label} className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-paper-2">
-          <Image src={i.photo} alt={i.label} fill sizes="(min-width: 1024px) 140px, 30vw" className="object-cover" />
+          <Image src={i.photo} alt="" fill sizes="(min-width: 1024px) 140px, 30vw" className="object-cover" />
           <figcaption className={`absolute left-2 right-2 bottom-2 rounded-lg px-2 py-1 text-[11.5px] font-medium backdrop-blur-md ${i.low ? "bg-red-600/85 text-white" : "bg-white/80 text-charcoal"}`}>{i.label}</figcaption>
         </figure>
       ))}

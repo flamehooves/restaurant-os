@@ -7,6 +7,11 @@ import { planFor } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/contexts/org-context";
 import { createClient } from "@/lib/supabase/client";
+import { BILLING } from "@/lib/legal";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const TYPES = [
   { value: "tea_shop" as const, icon: Coffee },
@@ -17,6 +22,8 @@ const TYPES = [
 export function BusinessTypeCard() {
   const { orgId, businessType, role } = useOrg();
   const [saving, setSaving] = useState<string | null>(null);
+  // Switching changes the price, so it always asks first
+  const [pending, setPending] = useState<"restaurant" | "tea_shop" | null>(null);
   const canEdit = role === "owner";
 
   async function choose(value: "restaurant" | "tea_shop") {
@@ -48,7 +55,7 @@ export function BusinessTypeCard() {
               key={t.value}
               type="button"
               disabled={!canEdit || !!saving}
-              onClick={() => choose(t.value)}
+              onClick={() => { if (t.value !== businessType && canEdit) setPending(t.value); }}
               aria-pressed={active}
               className={cn(
                 "press-squash text-left rounded-xl border p-4 flex flex-col gap-3 transition-colors disabled:cursor-not-allowed",
@@ -66,8 +73,9 @@ export function BusinessTypeCard() {
                   : saving === t.value && <span className="text-xs text-muted-foreground">Saving…</span>}
               </div>
               <p className="text-2xl font-bold tabular-nums">
-                {plan.pricePerMonth != null ? <>₹{plan.pricePerMonth}<span className="text-sm font-medium text-muted-foreground"> / month</span></> : <span className="text-base">Full edition</span>}
+                {plan.pricePerMonth != null ? <>₹{plan.pricePerMonth}<span className="text-sm font-medium text-muted-foreground"> / month + GST</span></> : <span className="text-base">Price on request</span>}
               </p>
+              <p className="text-[11px] text-muted-foreground -mt-2">Renews monthly, cancel any time</p>
               <ul className="space-y-1">
                 {plan.includes.map(f => (
                   <li key={f} className="flex gap-1.5 text-xs"><Check className="size-3.5 shrink-0 text-emerald-600 mt-px" />{f}</li>
@@ -86,6 +94,23 @@ export function BusinessTypeCard() {
         })}
       </div>
       {!canEdit && <p className="text-xs text-muted-foreground mt-3">Only the owner can change this.</p>}
+      <AlertDialog open={!!pending} onOpenChange={o => { if (!o) setPending(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Switch to the {pending ? planFor(pending).name : ""} edition?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pending && planFor(pending).pricePerMonth != null
+                ? `₹${planFor(pending).pricePerMonth} a month + GST from your next renewal. ${BILLING.renewal}`
+                : "The Restaurant edition is priced on request. We will contact you with a price before your next renewal; nothing changes on your bill until you agree."}
+              {" "}The menu bar, POS and staff screens change straight away.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep current edition</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { const v = pending; setPending(null); if (v) void choose(v); }}>Switch</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

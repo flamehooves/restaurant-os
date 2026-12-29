@@ -198,7 +198,8 @@ export default function StaffPage() {
                       <td className="px-4 py-3">
                         {isOwner && !isMe ? (
                           <select value={member.role} onChange={e => handleRoleChange(member.id, e.target.value)}
-                            className="text-[12px] bg-muted border-0 rounded px-1.5 py-1 outline-none cursor-pointer">
+                            aria-label={`Role for ${member.name}`}
+                            className="text-[12px] bg-muted border-0 rounded px-1.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer">
                             {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                           </select>
                         ) : (
@@ -225,8 +226,9 @@ export default function StaffPage() {
                           {!isMe && (
                             <button onClick={() => handleToggleActive(member.id, member.is_active)}
                               className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                              title={member.is_active ? "Deactivate" : "Activate"}>
-                              {member.is_active ? <UserX className="size-3.5" /> : <UserCheck className="size-3.5" />}
+                              title={member.is_active ? "Deactivate" : "Activate"}
+                              aria-label={`${member.is_active ? "Deactivate" : "Activate"} ${member.name}`}>
+                              {member.is_active ? <UserX className="size-3.5" aria-hidden="true" /> : <UserCheck className="size-3.5" aria-hidden="true" />}
                             </button>
                           )}
                         </td>
@@ -254,8 +256,8 @@ export default function StaffPage() {
                   </div>
                   <span className="text-[12px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-0.5 rounded-full whitespace-nowrap">Pending</span>
                   {isOwner && (
-                    <button onClick={() => handleCancelInvite(inv.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                      <X className="size-3.5" />
+                    <button onClick={() => handleCancelInvite(inv.id)} aria-label={`Cancel invitation for ${inv.email}`} className="text-muted-foreground hover:text-destructive transition-colors">
+                      <X className="size-3.5" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -272,7 +274,7 @@ export default function StaffPage() {
           <div className="fixed right-0 top-0 h-full w-80 z-50 bg-background border-l flex flex-col shadow-xl">
             <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
               <h3 className="text-sm font-semibold">Invite Team Member</h3>
-              <button onClick={() => setShowInvite(false)} className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
+              <button onClick={() => setShowInvite(false)} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="size-4" aria-hidden="true" /></button>
             </div>
             <div className="flex-1 p-4 space-y-4">
               <div className="space-y-1.5">

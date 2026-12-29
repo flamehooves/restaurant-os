@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BILLING } from "@/lib/legal";
 import { ArrowRight } from "lucide-react";
 import { PLANS } from "@/lib/plans";
 import { Reveal } from "./reveal";
@@ -15,8 +16,9 @@ function TeaShopLead() {
     <>
       <p className="flex items-baseline gap-4">
         <span className="text-[5.5rem] sm:text-[8rem] font-semibold tracking-[-0.06em] leading-[0.85] tabular-nums">₹{tea.pricePerMonth}</span>
-        <span className="text-[1rem] text-paper/60">a month</span>
+        <span className="text-[1rem] text-paper/60">a month + GST</span>
       </p>
+      <p className="mt-3 text-[13px] text-paper/55">{BILLING.renewal}</p>
       <p className="mt-6 text-[1.05rem] text-paper/75 max-w-[44ch]">{tea.name} edition. {tea.tagline}.</p>
       <ul className="mt-10 grid sm:grid-cols-2 gap-x-10 border-t border-paper/10">
         {tea.includes.map(f => <li key={f} className={listItem}>{f}</li>)}
@@ -35,6 +37,7 @@ function RestaurantLead() {
   return (
     <>
       <p className="text-[3.4rem] sm:text-[5rem] font-semibold tracking-[-0.05em] leading-[0.92] text-balance">Everything in Restos</p>
+      <p className="mt-3 text-[13px] text-paper/55">Price on request, based on outlets and staff. {BILLING.renewal}</p>
       <p className="mt-6 text-[1.05rem] text-paper/75 max-w-[44ch]">{resto.name} edition. {resto.tagline}.</p>
       <ul className="mt-10 grid sm:grid-cols-2 gap-x-10 border-t border-paper/10">
         {[...resto.includes, ...(tea.excludes ?? [])].map(f => <li key={f} className={listItem}>{f}</li>)}
@@ -48,6 +51,7 @@ function TeaShopAside() {
   return (
     <>
       <p className="text-[2.2rem] sm:text-[2.8rem] font-semibold tracking-[-0.035em] leading-[1]">{tea.name}, ₹{tea.pricePerMonth} a month</p>
+      <p className="mt-2 text-[13px] text-paper/55">+ GST, {BILLING.short.replace(/^per month \+ GST, /, "")}</p>
       <p className="mt-5 text-[1.02rem] text-paper/70 max-w-[40ch]">{tea.tagline}. Counter billing, a tea master screen, token TV and stock.</p>
       <Link href={EDITION_PATH.tea_shop} className="mt-8 inline-flex items-center gap-2 text-[15px] font-medium text-paper underline decoration-paper/30 underline-offset-[6px] hover:decoration-paper">
         See the Tea Shop edition <ArrowRight className="size-4" strokeWidth={1.75} />
@@ -61,6 +65,7 @@ function RestaurantAside() {
   return (
     <>
       <p className="text-[2.2rem] sm:text-[2.8rem] font-semibold tracking-[-0.035em] leading-[1]">Everything in Restos</p>
+      <p className="mt-2 text-[13px] text-paper/55">Price on request, billed monthly</p>
       <p className="mt-5 text-[1.02rem] text-paper/70 max-w-[40ch]">{resto.name} edition. {resto.tagline}.</p>
       <ul className="mt-10 border-t border-paper/10">
         {[...resto.includes, ...(tea.excludes ?? [])].map(f => <li key={f} className={listItem}>{f}</li>)}

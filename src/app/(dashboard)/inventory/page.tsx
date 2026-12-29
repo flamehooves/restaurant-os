@@ -240,8 +240,8 @@ function StockPopover({
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium">Adjust Stock</span>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-          <X className="size-3" />
+        <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground">
+          <X className="size-3" aria-hidden="true" />
         </button>
       </div>
       <div className="text-[13px] text-muted-foreground">
@@ -320,8 +320,8 @@ function IngredientPanel({
       <div className="fixed right-0 top-0 h-full w-80 z-50 bg-background border-l flex flex-col shadow-xl">
         <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
           <h3 className="text-sm font-semibold">{editing ? "Edit Ingredient" : "Add Ingredient"}</h3>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <X className="size-4" />
+          <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground">
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -1087,6 +1087,8 @@ export default function InventoryPage() {
                                 e.stopPropagation();
                                 setStockPopover(stockPopover === ing.id ? null : ing.id);
                               }}
+                              aria-expanded={stockPopover === ing.id}
+                              aria-haspopup="dialog"
                               className={cn(
                                 "text-xs font-semibold tabular-nums px-1.5 py-0.5 rounded hover:bg-muted transition-colors",
                                 status === "ok" && "text-emerald-600",
@@ -1123,18 +1125,20 @@ export default function InventoryPage() {
                                 setEditingIng(ing);
                                 setShowPanel(true);
                               }}
+                              aria-label={`Edit ${ing.name}`}
                               className="p-1 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                             >
-                              <Pencil className="size-3" />
+                              <Pencil className="size-3" aria-hidden="true" />
                             </button>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 deleteIngredient(ing);
                               }}
+                              aria-label={`Delete ${ing.name}`}
                               className="p-1 rounded hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive"
                             >
-                              <Trash2 className="size-3" />
+                              <Trash2 className="size-3" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -1164,9 +1168,10 @@ export default function InventoryPage() {
                 </p>
                 <button
                   onClick={() => setSelectedIng(null)}
+                  aria-label="Close recipe usage"
                   className="text-muted-foreground hover:text-foreground"
                 >
-                  <X className="size-3" />
+                  <X className="size-3" aria-hidden="true" />
                 </button>
               </div>
               {selectedIngRecipes.length === 0 ? (

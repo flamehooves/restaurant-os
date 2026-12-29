@@ -185,7 +185,12 @@ export function PipelineTab({ ctx }: { ctx: FranchiseCtx }) {
             </thead>
             <tbody className="divide-y">
               {filtered.filter(l => showClosed || !["rejected", "on_hold"].includes(l.stage)).map(l => (
-                <tr key={l.id} className="hover:bg-muted/30 cursor-pointer" onClick={() => setOpenId(l.id)}>
+                <tr key={l.id} className="hover:bg-muted/30 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => setOpenId(l.id)}
+                  tabIndex={0}
+                  onKeyDown={e => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === "Enter" || e.key === " ") { if (e.key === " ") e.preventDefault(); setOpenId(l.id); }
+                  }}>
                   <td className="px-3 py-2 font-medium">{l.name}<div className="text-[11px] text-muted-foreground font-normal">{l.phone ?? l.email}</div></td>
                   <td className="px-2 py-2 text-muted-foreground">{l.preferred_territory ?? l.city ?? "—"}</td>
                   <td className="px-2 py-2">{formatLabel(l.format)}</td>

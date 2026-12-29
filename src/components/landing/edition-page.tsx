@@ -12,7 +12,7 @@ export function EditionPage({ edition }: { edition: Edition }) {
     <div className="landing bg-paper text-charcoal selection:bg-forest selection:text-paper">
       <RememberEdition edition={edition} />
       <SiteHeader edition={edition} />
-      <main>
+      <main id="main" tabIndex={-1} className="outline-none">
         <Story edition={edition} />
         <Snapshots edition={edition} />
         <Editions focus={edition} />

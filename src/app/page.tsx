@@ -10,7 +10,7 @@ import { EDITION_COOKIE, EDITION_PATH, type Edition } from "@/components/landing
 
 export const metadata: Metadata = {
   title: "Restos | Billing, kitchen screens and stock for tea shops and restaurants",
-  description: "One-tap counter billing, tea master and kitchen screens, a TV token display and stock that counts itself. Tea Shop edition from ₹250 a month.",
+  description: "One-tap counter billing, tea master and kitchen screens, a TV token display and stock that counts itself. Tea Shop edition ₹250 a month + GST.",
 };
 
 // "/" asks what you run. Once a visitor has picked (cookie set on the edition page),
@@ -24,7 +24,7 @@ export default async function ChooserPage({ searchParams }: { searchParams: Prom
   return (
     <div className="landing bg-paper text-charcoal selection:bg-forest selection:text-paper">
       <SiteHeader />
-      <main className="pt-20">
+      <main id="main" tabIndex={-1} className="pt-20 outline-none">
         <section className="mx-auto max-w-[1320px] px-5 sm:px-8 pt-10 sm:pt-14 pb-8 grid lg:grid-cols-12 gap-6 items-end">
           <div className="lg:col-span-8">
             <h1 className="text-[2.6rem] sm:text-[3.8rem] lg:text-[4.2rem] font-semibold tracking-[-0.045em] leading-[1] text-balance">What are you running?</h1>
@@ -36,13 +36,13 @@ export default async function ChooserPage({ searchParams }: { searchParams: Prom
           <Choice
             href={EDITION_PATH.tea_shop} name="Tea shop" tone="light"
             line="A tea stall, coffee counter or tiffin shop"
-            price={`₹${tea.pricePerMonth} a month`}
+            price={`₹${tea.pricePerMonth} a month + GST`}
             visual={<div className="scale-[0.48] sm:scale-[0.7] origin-center rotate-[-4deg]"><TeaShopStill /></div>}
           />
           <Choice
             href={EDITION_PATH.restaurant} name="Restaurant" tone="dark"
             line="Tables, waiters and a kitchen, one outlet or many"
-            price="Everything in Restos"
+            price="Price on request"
             visual={<div className="scale-[0.46] sm:scale-[0.62] origin-center rotate-[3deg]"><RestaurantStill /></div>}
           />
         </section>

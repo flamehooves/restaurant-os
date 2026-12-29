@@ -58,9 +58,10 @@ function QRCard({
     <div className="group relative border rounded-2xl bg-card p-5 flex flex-col items-center gap-3 print:break-inside-avoid print:border print:shadow-none print:p-4">
       <button
         onClick={() => onDelete(entry.id)}
-        className="print:hidden absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+        aria-label={`Remove QR code for Table ${entry.label}`}
+        className="print:hidden absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
       >
-        <X className="size-3.5" />
+        <X className="size-3.5" aria-hidden="true" />
       </button>
 
       <div id={`qr-svg-${entry.id}`} className="p-3 bg-white rounded-xl border">
@@ -74,9 +75,10 @@ function QRCard({
               autoFocus value={draft}
               onChange={e => setDraft(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setEditing(false); }}
-              className="text-lg font-bold text-center w-24 border-b-2 border-foreground bg-transparent outline-none"
+              aria-label="Table name"
+              className="text-lg font-bold text-center w-24 border-b-2 border-foreground bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
-            <button onClick={commitRename} className="p-0.5 text-emerald-600"><Check className="size-3.5" /></button>
+            <button onClick={commitRename} aria-label="Save table name" className="p-0.5 text-emerald-600"><Check className="size-3.5" aria-hidden="true" /></button>
           </div>
         ) : (
           <button

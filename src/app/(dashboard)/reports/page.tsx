@@ -435,8 +435,8 @@ function LogWasteDialog({ outletId, staffName, staffId, orgId, onClose, onSaved 
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b">
           <h2 className="text-sm font-semibold">Log Waste</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
-            <X className="size-4" />
+          <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground transition-colors">
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -833,6 +833,7 @@ function WastageTab({ outletId, orgId, staffId, staffName }: {
                         <button
                           onClick={() => handleDelete(log.id)}
                           disabled={deleting === log.id}
+                          aria-label={`Delete waste entry for ${log.item_name}`}
                           className="text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-40"
                         >
                           {deleting === log.id

@@ -506,6 +506,7 @@ export default function RecipesPage() {
                 <button
                   key={f}
                   onClick={() => setFilterStatus(f)}
+                  aria-pressed={filterStatus === f}
                   className={cn(
                     "flex-1 text-[12px] font-medium rounded py-1 capitalize transition-colors",
                     filterStatus === f
@@ -1075,8 +1076,8 @@ function RecipeEditor({
         <h2 className="text-lg font-semibold">
           {isNew ? "New Recipe" : "Edit Recipe"}
         </h2>
-        <button onClick={onCancel} className="text-muted-foreground hover:text-foreground">
-          <X className="size-4" />
+        <button onClick={onCancel} aria-label="Close" className="text-muted-foreground hover:text-foreground">
+          <X className="size-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -1168,9 +1169,10 @@ function RecipeEditor({
                       <td className="px-2 py-1.5">
                         <button
                           onClick={() => removeRow(row.id)}
+                          aria-label={`Remove ${allIngredients.find((i) => i.id === row.ingredient_id)?.name ?? "ingredient"} row`}
                           className="text-muted-foreground hover:text-destructive"
                         >
-                          <X className="size-3.5" />
+                          <X className="size-3.5" aria-hidden="true" />
                         </button>
                       </td>
                     </tr>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Reveal } from "./reveal";
+import { CookieSettingsLink } from "@/components/legal/cookie-banner";
 import { EDITION_LABEL, EDITION_PATH, type Edition } from "./story-content";
 
 export function Logo({ light }: { light?: boolean }) {
@@ -94,6 +95,16 @@ export function SiteFooter() {
           <Link href="/login" className="hover:text-paper">Sign in</Link>
           <span className="text-paper/40">© 2026 Restos</span>
         </div>
+        <nav aria-label="Legal" className="sm:col-span-12 flex flex-wrap gap-x-6 gap-y-2 border-t border-paper/10 pt-6 text-[13px] text-paper/55">
+          <Link href="/privacy" className="hover:text-paper">Privacy</Link>
+          <Link href="/terms" className="hover:text-paper">Terms</Link>
+          <Link href="/refunds" className="hover:text-paper">Refunds</Link>
+          <Link href="/cookies" className="hover:text-paper">Cookies</Link>
+          <CookieSettingsLink className="hover:text-paper" />
+          <Link href="/subprocessors" className="hover:text-paper">Subprocessors</Link>
+          <Link href="/privacy/request" className="hover:text-paper">Your data</Link>
+          <Link href="/licenses" className="hover:text-paper">Licences</Link>
+        </nav>
       </div>
     </footer>
   );

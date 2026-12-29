@@ -48,7 +48,6 @@ interface TableInfo {
 }
 
 const TAX_RATE = 0.05;
-const POINTS_PER_RUPEE = 1;
 
 export default function GuestOrderPage({ params }: { params: Promise<{ tableId: string }> }) {
   const { tableId } = use(params);
@@ -145,7 +144,6 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
   const tax = subtotal * TAX_RATE;
   const total = subtotal + tax;
   const totalQty = cart.reduce((s, c) => s + c.quantity, 0);
-  const pointsToEarn = Math.floor(total * POINTS_PER_RUPEE);
 
   async function placeOrder() {
     if (!tableInfo) return;
@@ -277,19 +275,9 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
             </div>
           </div>
 
-          {customerPhone && (
-            <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 text-sm">
-              <p className="font-semibold text-amber-800 dark:text-amber-300 mb-0.5">
-                +{pointsToEarn} loyalty points earned
-              </p>
-              <p className="text-amber-700/70 dark:text-amber-400/70 text-xs">
-                Points will be added to {customerPhone} after payment
-              </p>
-            </div>
-          )}
 
           <p className="text-xs text-muted-foreground mt-6">
-            Sit back and relax — your server will bring everything to Table {tableNo}.
+            Sit back and relax. Your server will bring everything to Table {tableNo}.
           </p>
         </div>
       </div>
@@ -297,7 +285,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <main id="main" tabIndex={-1} className="min-h-screen bg-background pb-24 outline-none">
       {/* Header */}
       <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b">
         <div className="flex items-center justify-between px-4 h-14">
@@ -312,9 +300,10 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
           </div>
           <button
             onClick={() => setCartOpen(true)}
+            aria-label={totalQty > 0 ? `Open cart, ${totalQty} item${totalQty === 1 ? "" : "s"}` : "Open cart"}
             className="relative p-2 rounded-full bg-foreground text-background"
           >
-            <ShoppingCart className="size-4" />
+            <ShoppingCart className="size-4" aria-hidden />
             {totalQty > 0 && (
               <span className="absolute -top-1 -right-1 size-4 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center">
                 {totalQty}
@@ -404,23 +393,23 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
               <>
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="text-base font-semibold">Your Order · Table {tableNo}</h2>
-                  <button onClick={() => setCartOpen(false)} className="p-1 rounded-full hover:bg-muted">
+                  <button onClick={() => setCartOpen(false)} className="p-1 rounded-full hover:bg-muted" aria-label="Close cart">
                     <X className="size-4" />
                   </button>
                 </div>
                 <div className="space-y-3 mb-5">
                   {cart.map(c => (
                     <div key={c.menuItemId} className="flex items-center gap-3">
-                      {c.imageUrl && <img src={c.imageUrl} alt={c.name} className="size-12 rounded-lg object-cover shrink-0" />}
+                      {c.imageUrl && <Image src={c.imageUrl} alt="" width={48} height={48} className="size-12 rounded-lg object-cover shrink-0" unoptimized />}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{c.name}</p>
                         <p className="text-xs text-muted-foreground">₹{c.unitPrice}/ea</p>
                         <NoteButton note={c.notes} onClick={() => setNoteFor(c.menuItemId)} className="mt-0.5" />
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <button onClick={() => updateQty(c.menuItemId, -1)} className="size-6 rounded-full bg-muted flex items-center justify-center"><Minus className="size-3" /></button>
+                        <button onClick={() => updateQty(c.menuItemId, -1)} aria-label={`One less ${c.name}`} className="size-6 rounded-full bg-muted flex items-center justify-center"><Minus className="size-3" /></button>
                         <span className="text-sm font-semibold w-4 text-center">{c.quantity}</span>
-                        <button onClick={() => updateQty(c.menuItemId, 1)} className="size-6 rounded-full bg-muted flex items-center justify-center"><Plus className="size-3" /></button>
+                        <button onClick={() => updateQty(c.menuItemId, 1)} aria-label={`One more ${c.name}`} className="size-6 rounded-full bg-muted flex items-center justify-center"><Plus className="size-3" /></button>
                       </div>
                       <span className="text-sm font-semibold w-14 text-right">₹{c.total.toFixed(0)}</span>
                     </div>
@@ -443,23 +432,19 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
                 </div>
                 <div className="space-y-4 mb-5">
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground block mb-1.5">Name <span className="text-muted-foreground/50">(optional)</span></label>
-                    <Input value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Your name" className="h-11" />
+                    <label htmlFor="g-name" className="text-xs font-medium text-muted-foreground block mb-1.5">Name <span className="text-muted-foreground/50">(optional)</span></label>
+                    <Input id="g-name" autoComplete="name" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Your name" className="h-11" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground block mb-1.5">Phone <span className="text-muted-foreground/50">(to earn loyalty points)</span></label>
-                    <Input value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} placeholder="10-digit mobile number" type="tel" className="h-11" />
+                    <label htmlFor="g-phone" className="text-xs font-medium text-muted-foreground block mb-1.5">Phone <span className="text-muted-foreground/50">(optional)</span></label>
+                    <Input id="g-phone" autoComplete="tel" aria-describedby="g-phone-hint" value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} placeholder="10-digit mobile number" type="tel" className="h-11" />
+                    <p id="g-phone-hint" className="text-[12px] text-muted-foreground mt-1">Shared only with this restaurant, so they can reach you about this order.</p>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground block mb-1.5">For the whole order <span className="text-muted-foreground/50">(optional)</span></label>
-                    <Input value={specialRequest} onChange={e => setSpecialRequest(e.target.value)} placeholder="Allergies, e.g. no nuts in anything" className="h-11" />
+                    <label htmlFor="g-request" className="text-xs font-medium text-muted-foreground block mb-1.5">For the whole order <span className="text-muted-foreground/50">(optional)</span></label>
+                    <Input id="g-request" value={specialRequest} onChange={e => setSpecialRequest(e.target.value)} placeholder="Allergies, e.g. no nuts in anything" className="h-11" />
                     <p className="text-[12px] text-muted-foreground mt-1">For one dish, go back and tap Add note under it.</p>
                   </div>
-                  {customerPhone && (
-                    <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-300">
-                      You&apos;ll earn <strong>{pointsToEarn} loyalty points</strong> on this order!
-                    </div>
-                  )}
                 </div>
                 <div className="flex justify-between text-sm font-bold mb-4">
                   <span>Total payable</span><span>₹{total.toFixed(0)}</span>
@@ -468,6 +453,10 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
                   {placing ? <><Loader2 className="size-4 mr-2 animate-spin" />Placing…</> : "Place Order → Kitchen"}
                 </Button>
                 <p className="text-[12px] text-muted-foreground text-center mt-3">Payment collected at the table by your server</p>
+                <p className="text-[11px] text-muted-foreground text-center mt-2 leading-relaxed">
+                  Your order details go to this restaurant, using Restos. <a href="/privacy" target="_blank" className="underline">Privacy</a>
+                  {" · "}<a href={`/privacy/request${tableInfo ? `?t=${tableInfo.id}` : ""}`} target="_blank" className="underline">Your data</a>
+                </p>
               </>
             )}
           </div>
@@ -483,7 +472,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
             onSave={note => { setCart(prev => prev.map(c => c.menuItemId === line.menuItemId ? { ...c, notes: note || undefined } : c)); setNoteFor(null); }} />
         );
       })()}
-    </div>
+    </main>
   );
 }
 
@@ -512,12 +501,12 @@ function MenuRow({ item, cart, onAdd, onUpdate }: {
       <div className="shrink-0">
         {inCart ? (
           <div className="flex items-center gap-2">
-            <button onClick={() => onUpdate(item.id, -1)} className="size-7 rounded-full border flex items-center justify-center"><Minus className="size-3" /></button>
+            <button onClick={() => onUpdate(item.id, -1)} aria-label={`One less ${item.name}`} className="size-7 rounded-full border flex items-center justify-center"><Minus className="size-3" /></button>
             <span className="text-sm font-bold w-4 text-center">{inCart.quantity}</span>
-            <button onClick={() => onUpdate(item.id, 1)} className="size-7 rounded-full bg-foreground text-background flex items-center justify-center"><Plus className="size-3" /></button>
+            <button onClick={() => onUpdate(item.id, 1)} aria-label={`One more ${item.name}`} className="size-7 rounded-full bg-foreground text-background flex items-center justify-center"><Plus className="size-3" /></button>
           </div>
         ) : (
-          <button onClick={onAdd} className="size-8 rounded-full bg-foreground text-background flex items-center justify-center shadow-sm">
+          <button onClick={onAdd} aria-label={`Add ${item.name}`} className="size-8 rounded-full bg-foreground text-background flex items-center justify-center shadow-sm">
             <Plus className="size-4" />
           </button>
         )}

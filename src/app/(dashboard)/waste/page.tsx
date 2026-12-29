@@ -283,21 +283,42 @@ export default function WastePage() {
                     setMenuItemId(null);
                     setShowSuggestions(true);
                   }}
-                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                  onBlur={e => {
+                    // Keep the list open when focus moves into it (keyboard users tab to the options)
+                    if (e.relatedTarget instanceof Node && document.getElementById("waste-menu-suggestions")?.contains(e.relatedTarget)) return;
+                    setTimeout(() => setShowSuggestions(false), 150);
+                  }}
+                  onKeyDown={e => { if (e.key === "Escape" && showSuggestions) { e.preventDefault(); setShowSuggestions(false); } }}
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={showSuggestions && filteredMenu.length > 0}
+                  aria-controls="waste-menu-suggestions"
                   autoComplete="off"
                 />
                 {showSuggestions && filteredMenu.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 z-20 bg-popover border rounded-md shadow-md max-h-48 overflow-y-auto">
+                  <div
+                    id="waste-menu-suggestions"
+                    className="absolute top-full left-0 right-0 z-20 bg-popover border rounded-md shadow-md max-h-48 overflow-y-auto"
+                    onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); setShowSuggestions(false); document.getElementById("item-name")?.focus(); } }}
+                    onBlur={e => { if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) && e.relatedTarget !== document.getElementById("item-name")) setShowSuggestions(false); }}
+                  >
                     {filteredMenu.map(m => (
                       <button
                         key={m.id}
                         type="button"
-                        className="w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-accent focus-visible:bg-accent transition-colors"
                         onMouseDown={() => {
                           setItemName(m.name);
                           setMenuItemId(m.id);
                           setMenuQuery(m.name);
                           setShowSuggestions(false);
+                        }}
+                        onClick={() => {
+                          setItemName(m.name);
+                          setMenuItemId(m.id);
+                          setMenuQuery(m.name);
+                          setShowSuggestions(false);
+                          document.getElementById("item-name")?.focus();
                         }}
                       >
                         {m.name}

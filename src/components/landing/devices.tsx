@@ -46,7 +46,7 @@ const button = "absolute w-[3px] bg-[linear-gradient(90deg,#55565a,#2a2b2e)]";
 
 export function Phone({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("relative w-[250px] h-[520px]", className)}>
+    <div aria-hidden className={cn("relative w-[250px] h-[520px]", className)}>
       {/* side buttons sit just outside the band */}
       <span aria-hidden className={cn(button, "-left-[2px] top-[96px] h-[22px] rounded-l-[2px]")} />
       <span aria-hidden className={cn(button, "-left-[2px] top-[134px] h-[40px] rounded-l-[2px]")} />
@@ -75,7 +75,7 @@ const spaceGrey = "bg-[linear-gradient(135deg,#7b7c80_0%,#45464a_22%,#2d2e31_55%
 
 export function Tablet({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative w-[600px] h-[410px]">
+    <div aria-hidden className="relative w-[600px] h-[410px]">
       <span aria-hidden className="absolute -top-[2px] right-[70px] h-[3px] w-[34px] rounded-t-[2px] bg-[linear-gradient(#5a5b5f,#2e2f32)]" />
       <span aria-hidden className="absolute -top-[2px] right-[112px] h-[3px] w-[34px] rounded-t-[2px] bg-[linear-gradient(#5a5b5f,#2e2f32)]" />
       <div className={cn("h-full rounded-[30px] p-[3px] ring-1 ring-black/40", spaceGrey, lift)}>
@@ -94,7 +94,7 @@ export function Tablet({ children }: { children: React.ReactNode }) {
 
 export function Tv({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center">
+    <div aria-hidden className="flex flex-col items-center">
       <div className={cn("relative w-[660px] h-[380px] rounded-[7px] bg-[linear-gradient(180deg,#2a2b2e,#101113)] p-[5px] ring-1 ring-black/50", lift)}>
         <div className="relative h-full rounded-[3px] overflow-hidden bg-black/90">
           {children}
@@ -112,7 +112,7 @@ export function Tv({ children }: { children: React.ReactNode }) {
 
 export function Laptop({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center">
+    <div aria-hidden className="flex flex-col items-center">
       <div className={cn("relative w-[570px] h-[360px] rounded-t-[18px] bg-[#0d0d0e] p-[12px] pt-[14px] pb-[16px] ring-1 ring-[#3a3b3e]", lift)}>
         {/* notch with camera */}
         <div aria-hidden className="absolute left-1/2 top-0 z-30 -translate-x-1/2 h-[14px] w-[92px] rounded-b-[8px] bg-[#0d0d0e]">

@@ -117,8 +117,8 @@ function SupplierPanel({
       <div className="fixed right-0 top-0 h-full w-84 z-50 bg-background border-l flex flex-col shadow-xl" style={{ width: "340px" }}>
         <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
           <h3 className="text-sm font-semibold">{editing ? "Edit Supplier" : "Add Supplier"}</h3>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <X className="size-4" />
+          <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground">
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -400,6 +400,7 @@ export default function SuppliersPage() {
                 <button
                   key={s}
                   onClick={() => setStatusFilter(s)}
+                  aria-pressed={statusFilter === s}
                   className={cn(
                     "px-2.5 py-1 rounded-full text-xs font-medium capitalize transition-colors",
                     statusFilter === s
@@ -555,8 +556,9 @@ export default function SuppliersPage() {
                       variant="outline"
                       className="h-7 text-xs gap-1 text-destructive hover:bg-destructive/10"
                       onClick={() => handleDelete(selected)}
+                      aria-label={`Delete ${selected.name}`}
                     >
-                      <Trash2 className="size-3" />
+                      <Trash2 className="size-3" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>

@@ -24,8 +24,9 @@ export function Topbar({ title, subtitle, children }: TopbarProps) {
           size="icon"
           className="size-8 lg:hidden"
           onClick={() => setOpen(true)}
+          aria-label="Open menu"
         >
-          <Menu className="size-4" />
+          <Menu className="size-4" aria-hidden="true" />
         </Button>
         {title && (
           <div>
@@ -37,8 +38,8 @@ export function Topbar({ title, subtitle, children }: TopbarProps) {
 
       <div className="flex items-center gap-1.5">
         {/* Alerts placeholder — real alerts from inventory/kitchen come inline per page */}
-        <Button variant="ghost" size="icon" className="size-8 relative">
-          <Bell className="size-4" />
+        <Button variant="ghost" size="icon" className="size-8 relative" aria-label="Notifications">
+          <Bell className="size-4" aria-hidden="true" />
         </Button>
 
         {/* Theme toggle */}
@@ -47,9 +48,10 @@ export function Topbar({ title, subtitle, children }: TopbarProps) {
           size="icon"
           className="size-8"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          aria-label="Toggle dark mode"
         >
-          <Sun className="size-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-          <Moon className="absolute size-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+          <Sun aria-hidden="true" className="size-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+          <Moon aria-hidden="true" className="absolute size-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
         </Button>
 
         {children}

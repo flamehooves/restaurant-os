@@ -722,8 +722,8 @@ export default function OrdersPage() {
               className="pl-9 h-9 text-xs"
             />
             {search && (
-              <button onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                <X className="size-3.5" />
+              <button onClick={() => setSearch("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <X className="size-3.5" aria-hidden="true" />
               </button>
             )}
           </div>

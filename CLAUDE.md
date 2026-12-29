@@ -30,7 +30,7 @@ A full-stack restaurant management SaaS built with Next.js 15 App Router and Sup
 
 ### RLS policies
 - Authenticated users: permissive `auth_all` policy on all tables (single-tenant MVP)
-- Anon users: read menu/categories/tables; insert orders/kitchen_orders/customers (for QR self-ordering)
+- Anon users: read menu/categories/tables/outlets; insert orders/kitchen_orders (for QR self-ordering); update only `status`, `occupied_since`, `current_order_id` on tables. Migration 020 removed anon read/insert on `customers` and anon read on `invitations` (the anon key is public, so those leaked every guest list)
 
 ---
 
@@ -191,6 +191,18 @@ Route `/display` (`(display)/display/page.tsx`, no sidebar, login required). Rea
 
 ---
 
+## Legal, privacy and compliance (migration 020)
+Run `supabase/migrations/020_privacy_compliance.sql`, then enable the **pg_cron** extension (Database → Extensions) and re-run the last block, so data retention runs every night. The pages work before it; forms show a fallback.
+- **Company details**: `src/lib/legal.ts` `COMPANY` has `[...]` placeholders. While any is unfilled, `LEGAL_DRAFT` shows an amber Draft note on every legal page. Also holds `TERMS_VERSION` / `PRIVACY_VERSION` (bump to make every user accept again), `BILLING` copy, `RETENTION` (must match `apply_data_retention()`), `SUBPROCESSORS`, `COOKIES`
+- **Public pages** (in middleware `isPublic`; `LegalPage` wrapper in `src/components/legal/legal-page.tsx`): `/privacy`, `/terms`, `/refunds`, `/cookies`, `/subprocessors`, `/licenses` (fonts, photos, every npm licence from `src/lib/oss-notices.json`; regenerate with `npm run licenses` after changing dependencies), `/privacy/request` (guest data requests; `?t=<table uuid>` ties it to the restaurant; linked from the QR checkout)
+- **Cookies**: only essential ones plus `restos_edition` (preference). `CookieBanner` (root layout; hidden on /display and /station) and `src/lib/consent.ts`; `restos_edition` is set only after consent. Any future analytics must check `hasConsent("analytics")` first and be added to `COOKIES` and the subprocessor list
+- **Acceptance**: signup has an unticked "I agree" checkbox (required); versions go into user metadata and `legal_acceptances` (`src/lib/acceptance.ts`). `TermsGate` (app shell) makes anyone without the current versions accept or sign out (covers Google sign-up)
+- **Settings → Privacy & Data** (`src/components/settings/privacy-section.tsx`): JSON export, guest requests with due dates (30 days), erase a guest by phone (`erase_customer` RPC), cancel plan / close account (recorded in `privacy_requests`; billing is manual, so act on them by hand), retention table, accepted terms
+- **Marketing consent**: `customers.marketing_opt_in` (default false). Restos sends no marketing email/SMS; the guest form's "Stop marketing messages" sets opt-out at once via `submit_privacy_request`
+- **robots.txt** (`src/app/robots.ts`) blocks AI training crawlers and app routes. Security headers in `next.config.ts` (no CSP yet)
+- Settings Taxes / Notifications are marked "Coming soon" (they never saved); Integrations no longer shows a fake "Stripe connected"
+- Prices always show "+ GST" and the monthly auto-renewal; Restaurant is "Price on request"; switching edition asks first
+
 ## Franchise module
 Run `supabase/migrations/014_franchise.sql` first (the page shows a "run migration 014" state until then).
 - Lifecycle: **lead** (enquiry → qualified → interview → discovery day/site → proposal & FDD → signed → onboarding; plus on hold / rejected) → **interview scorecard** (5 criteria × 1–5 + recommendation) → **franchisee** (legal entity) + **locations** + **agreement** (fee, royalty %, ad fund %, deposit, term, expiry, renewal) → **onboarding checklist** (27 tasks in 9 phases from `ONBOARDING_TEMPLATE`, due dates counted back from target opening) → **network monitoring** (monthly sales, royalty invoices, audits, alerts)
@@ -256,6 +268,8 @@ src/components/layout/
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://...supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+NEXT_PUBLIC_SITE_URL=https://restaurant-os-eosin-seven.vercel.app   # QR codes default to this
+NEXT_PUBLIC_UNSPLASH_ACCESS_KEY=...   # optional: menu photo search (credits photographers per Unsplash rules)
 ```
 
 ---

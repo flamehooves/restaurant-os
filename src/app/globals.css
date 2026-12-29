@@ -257,3 +257,14 @@ body {
   color-scheme: light;
 }
 
+
+/* Legal pages (/privacy, /terms, ...) */
+.legal-prose { font-size: 16px; line-height: 1.7; color: #3a3b3e; }
+.legal-prose section + section { margin-top: 2.5rem; }
+.legal-prose h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; color: #17181a; margin-bottom: 0.75rem; }
+.legal-prose h3 { font-size: 16px; font-weight: 600; color: #17181a; margin: 1.25rem 0 0.4rem; }
+.legal-prose p + p, .legal-prose p + ul, .legal-prose ul + p { margin-top: 0.75rem; }
+.legal-prose ul { list-style: disc; padding-left: 1.25rem; }
+.legal-prose li + li { margin-top: 0.35rem; }
+.legal-prose a { text-decoration: underline; text-underline-offset: 3px; }
+.legal-prose strong { color: #17181a; font-weight: 600; }
