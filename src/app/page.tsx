@@ -10,7 +10,7 @@ import { EDITION_COOKIE, EDITION_PATH, type Edition } from "@/components/landing
 
 export const metadata: Metadata = {
   title: "Restos | Billing, kitchen screens and stock for tea shops and restaurants",
-  description: "One-tap counter billing, tea master and kitchen screens, a TV token display and stock that counts itself. Tea Shop edition ₹250 a month + GST.",
+  description: "One-tap counter billing, tea master and kitchen screens, a TV token display and stock that counts itself. Tea shops start free; Restaurant is ₹400 per user a month + GST.",
 };
 
 // "/" asks what you run. Once a visitor has picked (cookie set on the edition page),
@@ -36,13 +36,13 @@ export default async function ChooserPage({ searchParams }: { searchParams: Prom
           <Choice
             href={EDITION_PATH.tea_shop} name="Tea shop" tone="light"
             line="A tea stall, coffee counter or tiffin shop"
-            price={`₹${tea.pricePerMonth} a month + GST`}
+            price={`Free, or ₹${tea.pricePerMonth} a month + GST`}
             visual={<div className="scale-[0.48] sm:scale-[0.7] origin-center rotate-[-4deg]"><TeaShopStill /></div>}
           />
           <Choice
             href={EDITION_PATH.restaurant} name="Restaurant" tone="dark"
             line="Tables, waiters and a kitchen, one outlet or many"
-            price="Price on request"
+            price={`₹${PLANS.restaurant.pricePerUser} per user a month + GST`}
             visual={<div className="scale-[0.46] sm:scale-[0.62] origin-center rotate-[3deg]"><RestaurantStill /></div>}
           />
         </section>

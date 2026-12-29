@@ -59,7 +59,7 @@ function download(name: string, data: unknown) {
 }
 
 export function PrivacySection() {
-  const { orgId, outletId, staffId, role, orgName, userEmail } = useOrg();
+  const { orgId, outletId, staffId, role, orgName, userEmail, planId } = useOrg();
   const isOwner = role === "owner";
   const canManage = role === "owner" || role === "manager";
   const [requests, setRequests] = useState<PrivacyRequest[] | null>(null);
@@ -242,7 +242,7 @@ export function PrivacySection() {
         </section>
       )}
 
-      {isOwner && (
+      {isOwner && planId !== "tea_free" && (
         <section className={card}>
           <h3 className="text-sm font-medium">Cancel plan</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Stops the monthly renewal. Everything keeps working until the end of the month you paid for. No refund for the rest of that month (<Link href="/refunds" target="_blank" className="underline">refund policy</Link>). Your data stays until you close the account.</p>

@@ -183,7 +183,11 @@ Route `/display` (`(display)/display/page.tsx`, no sidebar, login required). Rea
 - Themes (`display-themes.css`, CSS variables on `[data-display-theme]`): midnight, daylight, chalkboard, neon, masala, contrast. Saved in localStorage `restos.display.theme` (other settings: `restos.display.settings`); `?theme=<id>` in the URL overrides. Numerals sized in container-query units per column density, capped to fit 4 digits
 
 ### Tea Shop edition (₹250/month) — migration 017
-- Editions, prices, included features and limits live in **`src/lib/plans.ts`** (`PLANS`, `limitMessage`). Tea Shop: ₹250/mo, 1 outlet, 3 staff logins (staff + pending invites), 40 menu items, 25 stock items. Settings → Organization → Edition shows both editions (switching also sets `organizations.plan`)
+- Plans, prices, included features and limits live in **`src/lib/plans.ts`** (`PLANS`, `planIdFor`, `limitMessage`, `monthlyItemsMessage`, `priceLabel`). Edition = `organizations.business_type`; plan = `organizations.plan`; `useOrg().planId`
+  - **Tea Shop Free** (`tea_free`): ₹0, **250 items sold per calendar month** (a cup counts as one), 1 outlet, 2 logins, 15 menu items, 10 stock items. The tea counter shows a usage bar and blocks billing past the cap (fresh count each bill via `itemsSoldThisMonth`, `src/lib/usage.ts`; RPC `items_sold_this_month` from migration 021). Enforced in the browser only
+  - **Tea Shop** (`tea_shop`, also any tea-shop org without `plan = 'tea_free'`): ₹250/mo + GST, unlimited sales, 1 outlet, 3 logins, 40 menu items, 25 stock items
+  - **Restaurant** (`restaurant`): ₹400 per user per month + GST; user = active staff login (owner included) + pending invites. No other limits. Settings team invite shows the added cost
+  - Settings → Organization → Plan (`business-type-card.tsx`) shows the three with a confirm dialog. There is no payment system yet: plan changes and cancellations are recorded, money is collected by hand
 - Limits enforced in: Settings team invite, Menu "add item", Stock "add item"
 - Tea-shop nav: Dashboard, Counter, Tea Master (station), TV Display, Order History, **Stock & Recipes**, Menu, Settings. Inventory/Recipes/Suppliers/Reports/Franchise/Staff/Customers/Reviews/Marketing/Tables/Kitchen hidden (`only` in `nav.ts`; `RoleGuard` redirects)
 - `/stock` (`(dashboard)/stock/page.tsx`): stock items (presets Milk, Tea powder, Coffee powder, Sugar, Dosa batter…; quick +/- buttons; low-stock warning) and per-menu-item recipes ("1 Masala Chai uses 120 ml milk + 4 g tea powder"), entered per serving or **by batch** ("10 litres milk + 200 g sugar makes 40 cups": per-cup amounts are worked out and saved; the batch size itself is not stored), "can make N", ingredient cost & margin. Uses the existing `ingredients` / `recipes` / `recipe_ingredients` tables
@@ -202,6 +206,13 @@ Run `supabase/migrations/020_privacy_compliance.sql`, then enable the **pg_cron*
 - **robots.txt** (`src/app/robots.ts`) blocks AI training crawlers and app routes. Security headers in `next.config.ts` (no CSP yet)
 - Settings Taxes / Notifications are marked "Coming soon" (they never saved); Integrations no longer shows a fake "Stripe connected"
 - Prices always show "+ GST" and the monthly auto-renewal; Restaurant is "Price on request"; switching edition asks first
+
+## Abuse and DDoS protection (migration 021)
+- Network floods: Vercel's built-in DDoS mitigation; most pages are static and served from its CDN. Extra rules (rate limits, Attack Challenge Mode, BotID) are set in the Vercel dashboard, not in code
+- Middleware skips the Supabase auth call on public routes (`isPublicPath`), so floods of the marketing, legal or QR pages cost no auth requests
+- Image optimizer only accepts images from our own Supabase host (from `NEXT_PUBLIC_SUPABASE_URL`) and Unsplash, with a short list of sizes
+- QR orders: `place_qr_order(table, items, name, phone, note)` (SECURITY DEFINER, anon) writes the order, items, kitchen ticket, table status and session in one go, takes prices from `menu_items`, and rate-limits 5 orders per table and 60 per outlet per 10 minutes. Migration 021 drops every anonymous insert/update policy; the QR page falls back to direct inserts only until 021 is run
+- Anonymous reads left: menu, categories, tables, outlets (needed by the QR page). Sign-up abuse is limited by Supabase Auth rate limits; turn on CAPTCHA in Supabase Auth to stop bot sign-ups
 
 ## Franchise module
 Run `supabase/migrations/014_franchise.sql` first (the page shows a "run migration 014" state until then).

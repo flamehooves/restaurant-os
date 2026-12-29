@@ -1,5 +1,6 @@
 "use client";
 
+import { planIdFor, type PlanId } from "@/lib/plans";
 import { createContext, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { setupOrganization } from "@/lib/setup";
@@ -17,6 +18,8 @@ interface OrgData {
   orgLogo: string | null;
   /** 'restaurant' (full) or 'tea_shop' (simple counter) — migration 016 */
   businessType: "restaurant" | "tea_shop";
+  /** Paid plan (src/lib/plans.ts): tea_free, tea_shop or restaurant */
+  planId: PlanId;
   /** What a station's "Done" does: 'ready' (to the pass) or 'served' (handed out) */
   stationDoneAction: "ready" | "served";
   /** Default prep station for 'station' staff (e.g. "Tea") */
@@ -77,6 +80,7 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
           orgName:    (orgRow?.name as string) ?? "My Restaurant",
           orgLogo:    (orgRow?.logo_url as string) ?? null,
           businessType: orgRow?.business_type === "tea_shop" ? "tea_shop" : "restaurant",
+          planId: planIdFor(orgRow?.business_type === "tea_shop" ? "tea_shop" : "restaurant", orgRow?.plan as string | null),
           stationDoneAction: orgRow?.station_done_action === "served" || orgRow?.business_type === "tea_shop" ? "served" : "ready",
           staffStation: (staff.station as string | null) ?? null,
         });

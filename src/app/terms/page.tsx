@@ -7,7 +7,7 @@ import { PLANS } from "@/lib/plans";
 export const metadata: Metadata = { title: "Terms of Service | Restos" };
 
 export default function TermsPage() {
-  const tea = PLANS.tea_shop;
+  const tea = PLANS.tea_shop, free = PLANS.tea_free, resto = PLANS.restaurant;
   return (
     <LegalPage
       title="Terms of Service"
@@ -27,11 +27,13 @@ export default function TermsPage() {
 
       <S id="billing" title="3. Plans, billing and automatic renewal">
         <ul>
-          <li>The {tea.name} edition costs ₹{tea.pricePerMonth} per month {BILLING.taxNote}. The Restaurant edition is priced on request; the price is agreed with you before you are charged.</li>
+          <li><strong>{free.name}</strong> costs nothing and does not renew. It covers up to {free.limits?.monthlyItems} items sold per calendar month; when they are used up, billing on the counter pauses until the next month or until you move to a paid plan.</li>
+          <li>The <strong>{tea.name}</strong> plan costs ₹{tea.pricePerMonth} per month {BILLING.taxNote}.</li>
+          <li>The <strong>{resto.name}</strong> edition costs ₹{resto.pricePerUser} per user per month {BILLING.taxNote}. A user is each staff login, the owner included, plus invitations not yet accepted. The amount for a month is based on the number of users on the renewal date; adding a user during the month is charged from the next renewal.</li>
           <li><strong>Subscriptions renew automatically every month</strong> at the then current price until you cancel. We will tell you at least 30 days before a price change takes effect, and you can cancel before it does.</li>
           <li>You can cancel any time in Settings. Cancelling stops the next renewal; your plan stays active until the end of the month you have paid for.</li>
           <li>Payments are not refundable except as set out in the <Link href="/refunds">Refund Policy</Link> or where the law requires.</li>
-          <li>Limits of each edition (outlets, staff logins, menu and stock items) are shown on the pricing page and in Settings.</li>
+          <li>Limits of each plan (items sold, outlets, staff logins, menu and stock items) are shown on the pricing page and in Settings. Moving to a smaller plan never deletes data; you just cannot add more until you are under its limits.</li>
         </ul>
       </S>
 

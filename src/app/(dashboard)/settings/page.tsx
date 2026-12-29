@@ -29,7 +29,7 @@ import { toast } from "sonner";
 import { ROLE_LABELS, ROLE_COLORS } from "@/hooks/use-role";
 import { BusinessTypeCard } from "@/components/settings/business-type-card";
 import { PrivacySection } from "@/components/settings/privacy-section";
-import { limitMessage } from "@/lib/plans";
+import { getPlan, limitMessage, monthlyPrice } from "@/lib/plans";
 
 const SECTIONS = [
   { id: "org",           label: "Organization",     icon: Building2 },
@@ -243,7 +243,7 @@ interface InviteRecord {
 }
 
 function TeamSection() {
-  const { orgId, outletId, staffId, role: myRole, businessType } = useOrg();
+  const { orgId, outletId, staffId, role: myRole, planId } = useOrg();
   const isOwner = myRole === "owner" || myRole === "manager";
 
   const [staff, setStaff]             = useState<StaffRecord[]>([]);
@@ -265,7 +265,7 @@ function TeamSection() {
   async function invite() {
     if (!inviteEmail.trim()) return;
     // Plan limit counts active staff + invites still pending
-    const over = limitMessage(businessType, "staff", staff.length + invites.length);
+    const over = limitMessage(planId, "staff", staff.length + invites.length);
     if (over) { toast.error(over); return; }
     setInviting(true);
     const { error } = await createInvitation({
@@ -395,6 +395,7 @@ function TeamSection() {
             </div>
             <p className="text-[12px] text-muted-foreground">
               The invited person signs up at <span className="font-mono">/login</span> with this email and joins your organisation automatically.
+              {getPlan(planId).pricePerUser != null && <> Each staff login adds <strong className="text-foreground">₹{getPlan(planId).pricePerUser} a month + GST</strong> from your next renewal ({staff.filter(m => m.is_active).length + invites.length + 1} users after this invite: ₹{monthlyPrice(getPlan(planId), staff.filter(m => m.is_active).length + invites.length + 1)} a month).</>}
             </p>
             <Button size="sm" className="h-8 gap-1.5" onClick={invite} disabled={inviting || !inviteEmail.trim()}>
               <Mail className="size-3" />

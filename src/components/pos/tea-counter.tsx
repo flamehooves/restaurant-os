@@ -16,6 +16,8 @@ import { useServiceQueue } from "@/lib/service-queue";
 import { ServiceQueuePanel } from "@/components/pos/service-queue";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Topbar } from "@/components/layout/topbar";
+import { PLANS, getPlan, monthlyItemsMessage, priceLabel } from "@/lib/plans";
+import { itemsSoldThisMonth } from "@/lib/usage";
 import { NoteButton, NoteDialog } from "@/components/pos/item-note";
 import { addOne, changeQty, lineId, noteKindFor, qtyOf as qtyInCart, setNote, type NoteLine } from "@/lib/item-notes";
 
@@ -26,7 +28,10 @@ interface TItem { id: string; name: string; price: number; station: string | nul
 interface Line extends NoteLine { item: TItem }
 
 export function TeaCounter() {
-  const { orgId, outletId, staffName } = useOrg();
+  const { orgId, outletId, staffName, planId } = useOrg();
+  // Tea Shop Free: items sold this month, against the monthly cap
+  const cap = getPlan(planId).limits?.monthlyItems ?? null;
+  const [sold, setSold] = useState<number | null>(null);
   const [items, setItems] = useState<TItem[]>([]);
   const [cats, setCats] = useState<string[]>([]);
   const [cat, setCat] = useState("All");
@@ -57,6 +62,13 @@ export function TeaCounter() {
     return () => { cancelled = true; };
   }, [orgId]);
 
+  useEffect(() => {
+    if (cap == null || !outletId) return;
+    let live = true;
+    itemsSoldThisMonth(outletId).then(n => { if (live) setSold(n); });
+    return () => { live = false; };
+  }, [cap, outletId]);
+
   const shown = useMemo(() => items.filter(i => i.available && (cat === "All" || i.category === cat)), [items, cat]);
   const qtyOf = (id: string) => qtyInCart(lines, id);
   const count = lines.reduce((s, l) => s + l.quantity, 0);
@@ -77,6 +89,13 @@ export function TeaCounter() {
     if (!lines.length || busy) return;
     setBusy(method);
     const sb = createClient();
+    if (cap != null) {
+      // Fresh count: another phone may have billed since this screen loaded
+      const now = await itemsSoldThisMonth(outletId);
+      setSold(now);
+      const over = monthlyItemsMessage(planId, now, count);
+      if (over) { toast.error("Monthly limit reached", { description: over }); setBusy(null); return; }
+    }
     try {
       // Daily token: 1, 2, 3… per outlet (easy to shout and to show on the TV)
       const since = new Date(); since.setHours(0, 0, 0, 0);
@@ -125,6 +144,7 @@ export function TeaCounter() {
 
       const summary = lines.map(l => `${l.quantity} ${l.item.name}${l.notes ? ` (${l.notes})` : ""}`).join(", ");
       setLastToken({ token, summary });
+      if (cap != null) setSold(s => (s ?? 0) + count);
       setLines([]);
       toast.success(`Token ${token} · ₹${Math.round(subtotal + tax)} ${method === "upi" ? "UPI" : "cash"}`, {
         description: needsPrep ? `Sent to ${[...new Set(lines.map(l => l.item.station).filter(Boolean))].join(" & ")}` : "Handed over",
@@ -150,6 +170,16 @@ export function TeaCounter() {
           <span className="hidden sm:inline">being made</span>
         </button>
       </Topbar>
+
+      {cap != null && sold != null && (
+        <div className={cn("px-4 py-2 text-xs border-b flex flex-wrap items-center gap-x-3 gap-y-1", sold >= cap ? "bg-red-50 text-red-800 dark:bg-red-950/30 dark:text-red-300" : sold >= cap * 0.8 ? "bg-amber-50 text-amber-900 dark:bg-amber-950/20 dark:text-amber-300" : "bg-card text-muted-foreground")}>
+          <span><strong className="tabular-nums">{Math.min(sold, cap)}</strong> of {cap} items sold this month on Tea Shop Free</span>
+          <div className="h-1.5 w-28 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Free plan items used" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={Math.min(sold, cap)}>
+            <div className={cn("h-full rounded-full", sold >= cap ? "bg-red-500" : sold >= cap * 0.8 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${Math.min(100, (sold / cap) * 100)}%` }} />
+          </div>
+          {sold >= cap * 0.8 && <a href="/settings" className="underline font-medium">Unlimited for {priceLabel(PLANS.tea_shop)}</a>}
+        </div>
+      )}
 
       {cats.length > 1 && (
         <div className="px-3 pt-3 overflow-x-auto shrink-0">

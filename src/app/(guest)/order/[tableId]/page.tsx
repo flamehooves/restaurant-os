@@ -68,6 +68,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
   const [customerPhone, setCustomerPhone] = useState("");
   const [specialRequest, setSpecialRequest] = useState("");
   const [placing, setPlacing] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
   /** The table's name ("B1") once loaded; the URL may hold its id */
   const tableNo = tableInfo?.number ?? "";
 
@@ -148,7 +149,29 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
   async function placeOrder() {
     if (!tableInfo) return;
     setPlacing(true);
+    setOrderError(null);
     const supabase = createClient();
+
+    // Migration 021: one checked call (menu prices, rate limits). Falls back to direct inserts before it runs.
+    const rpc = await supabase.rpc("place_qr_order", {
+      p_table_id: tableInfo.id,
+      p_items: cart.map(c => ({ menu_item_id: c.menuItemId, quantity: c.quantity, notes: c.notes || null })),
+      p_name: customerName || null,
+      p_phone: customerPhone || null,
+      p_note: cleanNote(specialRequest) || null,
+    });
+    if (!rpc.error) {
+      setCheckoutStep("confirmed");
+      setCartOpen(false);
+      setPlacing(false);
+      return;
+    }
+    if (!/place_qr_order|schema cache|function/i.test(rpc.error.message)) {
+      setOrderError(rpc.error.message);
+      setPlacing(false);
+      return;
+    }
+
     const orderNumber = `#${Date.now().toString().slice(-4)}`;
 
     try {
@@ -168,6 +191,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
         payment_status: "pending",
         notes: specialRequest || undefined,
       }).select().single();
+      if (!order) throw new Error("order insert failed");
 
       if (order) {
         await supabase.from("order_items").insert(
@@ -222,6 +246,9 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
       }
     } catch (e) {
       console.error(e);
+      setOrderError("Your order could not be sent. Please ask your server.");
+      setPlacing(false);
+      return;
     }
 
     setCheckoutStep("confirmed");
@@ -449,6 +476,7 @@ export default function GuestOrderPage({ params }: { params: Promise<{ tableId: 
                 <div className="flex justify-between text-sm font-bold mb-4">
                   <span>Total payable</span><span>₹{total.toFixed(0)}</span>
                 </div>
+                {orderError && <p role="alert" className="mb-3 text-sm text-red-600">{orderError}</p>}
                 <Button className="w-full h-12 text-base font-semibold" onClick={placeOrder} disabled={placing}>
                   {placing ? <><Loader2 className="size-4 mr-2 animate-spin" />Placing…</> : "Place Order → Kitchen"}
                 </Button>

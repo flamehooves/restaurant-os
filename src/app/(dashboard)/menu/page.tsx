@@ -228,7 +228,7 @@ function ImagePicker({
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function MenuPage() {
-  const { orgId, businessType } = useOrg();
+  const { orgId, planId } = useOrg();
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems]           = useState<Item[]>([]);
   const [loading, setLoading]       = useState(true);
@@ -286,7 +286,7 @@ export default function MenuPage() {
   }
 
   async function saveItem() {
-    const over = !editing && limitMessage(businessType, "menuItems", items.length);
+    const over = !editing && limitMessage(planId, "menuItems", items.length);
     if (over) { toast.error(over); return; }
     if (!form.name.trim() || Number(form.price) <= 0) {
       toast.error("Name and price are required");

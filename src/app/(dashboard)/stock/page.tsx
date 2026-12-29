@@ -60,7 +60,7 @@ function perServing(batch: Amount, servings: number): Amount {
 const quickAdds = (u: string) => u === "litres" || u === "kg" ? [1, 5] : u === "g" || u === "ml" ? [100, 500] : [10, 50];
 
 export default function StockPage() {
-  const { orgId, outletId, businessType } = useOrg();
+  const { orgId, outletId, planId } = useOrg();
   const [tab, setTab] = useState<"stock" | "recipes">("stock");
   const [ings, setIngs] = useState<Ingredient[]>([]);
   const [menu, setMenu] = useState<MenuRow[]>([]);
@@ -117,7 +117,7 @@ export default function StockPage() {
   }
 
   async function addPreset(p: typeof PRESETS[number]) {
-    const msg = limitMessage(businessType, "ingredients", ings.length);
+    const msg = limitMessage(planId, "ingredients", ings.length);
     if (msg) { toast.error(msg); return; }
     const { error } = await createClient().from("ingredients").insert({
       outlet_id: outletId, organization_id: orgId, name: p.name, unit: p.unit, min_stock: p.min, current_stock: 0, category: "other",
@@ -142,7 +142,7 @@ export default function StockPage() {
         />
         {tab === "stock" && (
           <Button size="sm" className="ml-auto h-9 gap-1.5" onClick={() => {
-            const msg = limitMessage(businessType, "ingredients", ings.length);
+            const msg = limitMessage(planId, "ingredients", ings.length);
             if (msg) toast.error(msg); else setEditIng({ unit: "kg", current_stock: 0, min_stock: 0, cost_per_unit: 0 });
           }}>
             <Plus className="size-4" /> Add item

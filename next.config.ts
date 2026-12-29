@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+const supabaseHost = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname; } catch { return null; }
+})();
+
 const nextConfig: NextConfig = {
   // Dev only: let phones and tablets on the same Wi-Fi load the dev server's scripts
   // (open http://<this Mac's IP>:3000). Next blocks other origins by default.
@@ -17,9 +21,13 @@ const nextConfig: NextConfig = {
     }];
   },
   images: {
+    // Fewer sizes = fewer variants an attacker can make us generate
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "*.supabase.co" },
+      // Only our own Supabase project: "*.supabase.co" would let anyone make us resize (and pay for) their images
+      ...(supabaseHost ? [{ protocol: "https" as const, hostname: supabaseHost }] : []),
     ],
   },
 };

@@ -2,6 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  // Public pages never need the session: skip the auth round trip (cheaper under heavy traffic)
+  if (isPublicPath(pathname) && !pathname.startsWith("/login")) return NextResponse.next();
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -29,16 +33,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-  const isPublic =
-    pathname === "/" || pathname === "/tea-shop" || pathname === "/restaurant" || // marketing site
-    ["/privacy", "/terms", "/refunds", "/cookies", "/subprocessors", "/licenses", "/robots.txt"].some(p => pathname === p || pathname.startsWith(p + "/")) || // legal pages
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/order") ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/api");
-
-  if (!user && !isPublic) {
+  if (!user && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
@@ -58,3 +53,12 @@ export const config = {
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
+
+function isPublicPath(pathname: string) {
+  return pathname === "/" || pathname === "/tea-shop" || pathname === "/restaurant" || // marketing site
+    ["/privacy", "/terms", "/refunds", "/cookies", "/subprocessors", "/licenses", "/robots.txt"].some(p => pathname === p || pathname.startsWith(p + "/")) || // legal pages
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/order") ||
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/api");
+}

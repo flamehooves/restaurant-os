@@ -67,7 +67,7 @@ export const TICKET: Record<Edition, { label: string; number: string; lines: str
 
 /** Short facts under the hero buttons */
 export const HERO_POINTS: Record<Edition, string[]> = {
-  tea_shop: ["₹250 a month + GST", "Cash and UPI", "Runs on any phone"],
+  tea_shop: ["Free up to 250 items a month", "Cash and UPI", "Runs on any phone"],
   restaurant: ["QR table ordering", "Kitchen display", "Replies on WhatsApp"],
 };
 

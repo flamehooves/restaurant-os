@@ -146,7 +146,7 @@ export default function LoginPage() {
                   : "Use the exact email your manager invited, then choose a password."
                 : mode === "signin"
                   ? "Sign in to your restaurant workspace"
-                  : "Create your Restos account. Tea Shop edition ₹250 a month + GST, renews monthly, cancel any time."}
+                  : "Create your Restos account. Tea shops can start free (250 items a month). Paid plans renew monthly; cancel any time."}
             </p>
           </div>
 
