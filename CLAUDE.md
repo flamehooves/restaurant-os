@@ -41,7 +41,7 @@ A full-stack restaurant management SaaS built with Next.js 15 App Router and Sup
 - `src/lib/setup.ts` — `setupOrganization(userId, email)`:
   1. Checks `invitations` table for this email first
   2. If found → joins the existing org as invited staff (no new org created)
-  3. If not → creates org + outlet + staff (owner) + 34 menu items + 10 tables + loyalty config
+  3. If not → creates org + outlet + staff (owner) on Tea Shop Free with 10 tea-shop items + loyalty config (before migration 016: 34 menu items + 10 tables)
 
 ### OrgContext values
 ```ts
@@ -187,6 +187,7 @@ Route `/display` (`(display)/display/page.tsx`, no sidebar, login required). Rea
   - **Tea Shop Free** (`tea_free`): ₹0, **250 items sold per calendar month** (a cup counts as one), 1 outlet, 2 logins, 15 menu items, 10 stock items. The tea counter shows a usage bar and blocks billing past the cap (fresh count each bill via `itemsSoldThisMonth`, `src/lib/usage.ts`; RPC `items_sold_this_month` from migration 021). Enforced in the browser only
   - **Tea Shop** (`tea_shop`, also any tea-shop org without `plan = 'tea_free'`): ₹250/mo + GST, unlimited sales, 1 outlet, 3 logins, 40 menu items, 25 stock items
   - **Restaurant** (`restaurant`): ₹400 per user per month + GST; user = active staff login (owner included) + pending invites. No other limits. Settings team invite shows the added cost
+  - **New accounts start on Tea Shop Free**: `setupOrganization` (`src/lib/setup.ts`) sets `business_type = 'tea_shop'`, `plan = 'tea_free'` and seeds 10 tea / coffee / snack items (Tea station) and loyalty settings, no tables. Without migration 016 it falls back to the old restaurant setup (34 dishes, 10 tables). Switching to Restaurant later does not add sample dishes or tables
   - Settings → Organization → Plan (`business-type-card.tsx`) shows the three with a confirm dialog. There is no payment system yet: plan changes and cancellations are recorded, money is collected by hand
 - Limits enforced in: Settings team invite, Menu "add item", Stock "add item"
 - Tea-shop nav: Dashboard, Counter, Tea Master (station), TV Display, Order History, **Stock & Recipes**, Menu, Settings. Inventory/Recipes/Suppliers/Reports/Franchise/Staff/Customers/Reviews/Marketing/Tables/Kitchen hidden (`only` in `nav.ts`; `RoleGuard` redirects)

@@ -60,6 +60,18 @@ export async function setupOrganization(userId: string, email: string) {
     email,
   });
 
+  // New accounts start on Tea Shop Free (src/lib/plans.ts). Needs migration 016 for
+  // business_type; without it the account gets the restaurant setup below, as before.
+  const { error: teaErr } = await supabase.from("organizations")
+    .update({ name: "My Tea Shop", business_type: "tea_shop", plan: "tea_free", station_done_action: "served" })
+    .eq("id", org.id);
+  if (!teaErr) {
+    await supabase.from("outlets").update({ name: "Main counter" }).eq("id", outlet.id);
+    await seedTeaShopMenu(supabase, org.id);
+    await seedLoyalty(supabase, org.id);
+    return;
+  }
+
   // 4. Menu categories
   const { data: cats } = await supabase
     .from("menu_categories")
@@ -135,6 +147,38 @@ export async function setupOrganization(userId: string, email: string) {
     { outlet_id: outlet.id, number: "P2", section: "Terrace", capacity: 4 },
   ]);
 
+  await seedLoyalty(supabase, org.id);
+}
+
+type Sb = ReturnType<typeof createClient>;
+
+/** A small starter menu that fits Tea Shop Free (15 menu items): tea and coffee go to the Tea station */
+async function seedTeaShopMenu(supabase: Sb, orgId: string) {
+  const { data: cats } = await supabase.from("menu_categories").insert([
+    { organization_id: orgId, name: "Tea", sort_order: 1 },
+    { organization_id: orgId, name: "Coffee", sort_order: 2 },
+    { organization_id: orgId, name: "Snacks", sort_order: 3 },
+  ]).select();
+  if (!cats || cats.length !== 3) return;
+  const byName = Object.fromEntries(cats.map(c => [c.name as string, c.id as string]));
+  const item = (cat: string, code: number, name: string, price: number, station: string | null, popular = false) =>
+    ({ organization_id: orgId, category_id: byName[cat], item_code: code, name, price, station, is_popular: popular });
+  await supabase.from("menu_items").insert([
+    item("Tea", 101, "Masala Chai", 20, "Tea", true),
+    item("Tea", 102, "Ginger Tea", 20, "Tea"),
+    item("Tea", 103, "Lemon Tea", 15, "Tea"),
+    item("Tea", 104, "Green Tea", 25, "Tea"),
+    item("Coffee", 201, "Filter Coffee", 25, "Tea", true),
+    item("Coffee", 202, "Black Coffee", 20, "Tea"),
+    item("Snacks", 301, "Bun Butter", 30, null),
+    item("Snacks", 302, "Samosa", 15, null),
+    item("Snacks", 303, "Osmania Biscuit", 10, null),
+    item("Snacks", 304, "Vada Pav", 25, null),
+  ]);
+}
+
+async function seedLoyalty(supabase: Sb, orgId: string) {
+  const org = { id: orgId };
   // 7. Loyalty config
   await supabase.from("loyalty_config").insert({
     organization_id: org.id,

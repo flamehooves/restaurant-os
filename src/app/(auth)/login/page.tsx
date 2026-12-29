@@ -146,7 +146,7 @@ export default function LoginPage() {
                   : "Use the exact email your manager invited, then choose a password."
                 : mode === "signin"
                   ? "Sign in to your restaurant workspace"
-                  : "Create your Restos account. Tea shops can start free (250 items a month). Paid plans renew monthly; cancel any time."}
+                  : "Your account starts on Tea Shop Free: up to 250 items sold a month, no card needed. Move to a paid plan in Settings whenever you like."}
             </p>
           </div>
 
@@ -200,7 +200,7 @@ export default function LoginPage() {
                   <span>
                     I agree to the <Link href="/terms" target="_blank" className="text-foreground underline underline-offset-2">Terms of Service</Link> and
                     the <Link href="/privacy" target="_blank" className="text-foreground underline underline-offset-2">Privacy Policy</Link>{who === "owner" ? (
-                      <>, including monthly automatic renewal (<Link href="/refunds" target="_blank" className="text-foreground underline underline-offset-2">refund policy</Link>)</>
+                      <>, including monthly automatic renewal if I choose a paid plan (<Link href="/refunds" target="_blank" className="text-foreground underline underline-offset-2">refund policy</Link>)</>
                     ) : null}.
                   </span>
                 </label>
